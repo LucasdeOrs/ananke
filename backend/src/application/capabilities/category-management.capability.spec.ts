@@ -1,5 +1,7 @@
 import { Category } from '../../domain/category/category.entity';
 import { CategoryRepository } from '../../domain/category/category.repository';
+import { ExpenseRepository } from '../../domain/expense/expense.repository';
+import { CategorySuggestionService } from '../services/category-suggestion.service';
 import { CategoryService } from '../services/category.service';
 import { CategoryManagementCapability } from './category-management.capability';
 
@@ -51,14 +53,23 @@ class InMemoryCategoryRepository implements CategoryRepository {
   }
 }
 
+function buildCapability(categories: Category[] = []) {
+  const repository = new InMemoryCategoryRepository(categories);
+  const expenseRepository = {
+    countActiveByMerchantAndCategory: async () => ({}),
+  } as unknown as ExpenseRepository;
+  const suggestionService = new CategorySuggestionService(expenseRepository);
+  const capability = new CategoryManagementCapability(new CategoryService(repository), suggestionService);
+  return { capability, repository, suggestionService };
+}
+
 describe('CategoryManagementCapability', () => {
   it('lists the categories belonging to the user, in a minimal view shape', async () => {
-    const repository = new InMemoryCategoryRepository([
+    const { capability } = buildCapability([
       fakeCategory('cat-1', USER_ID, 'Food'),
       fakeCategory('cat-2', USER_ID, 'Shopping'),
       fakeCategory('cat-3', 'other-user', 'Health'),
     ]);
-    const capability = new CategoryManagementCapability(new CategoryService(repository));
 
     const result = await capability.list(USER_ID);
 
@@ -71,8 +82,7 @@ describe('CategoryManagementCapability', () => {
   });
 
   it('returns an empty list for a user with no categories', async () => {
-    const repository = new InMemoryCategoryRepository([]);
-    const capability = new CategoryManagementCapability(new CategoryService(repository));
+    const { capability } = buildCapability();
 
     const result = await capability.list(USER_ID);
 
@@ -80,8 +90,7 @@ describe('CategoryManagementCapability', () => {
   });
 
   it('create() delegates to CategoryService and returns a minimal CategoryView', async () => {
-    const repository = new InMemoryCategoryRepository([]);
-    const capability = new CategoryManagementCapability(new CategoryService(repository));
+    const { capability } = buildCapability();
 
     const result = await capability.create(USER_ID, { name: 'Groceries' });
 
@@ -90,8 +99,7 @@ describe('CategoryManagementCapability', () => {
   });
 
   it('update() delegates to CategoryService and returns the renamed view', async () => {
-    const repository = new InMemoryCategoryRepository([]);
-    const capability = new CategoryManagementCapability(new CategoryService(repository));
+    const { capability } = buildCapability();
     const created = await capability.create(USER_ID, { name: 'Groceries' });
 
     const result = await capability.update(USER_ID, created.id, { name: 'Food' });
@@ -100,13 +108,33 @@ describe('CategoryManagementCapability', () => {
   });
 
   it('delete() delegates to CategoryService and removes the category', async () => {
-    const repository = new InMemoryCategoryRepository([]);
-    const capability = new CategoryManagementCapability(new CategoryService(repository));
+    const { capability } = buildCapability();
     const created = await capability.create(USER_ID, { name: 'Groceries' });
 
     await capability.delete(USER_ID, created.id);
 
     const result = await capability.list(USER_ID);
     expect(result).toEqual({ categories: [] });
+  });
+
+  describe('suggestForMerchant (Phase 3.7)', () => {
+    it('returns null when CategorySuggestionService finds no history', async () => {
+      const { capability } = buildCapability();
+
+      const result = await capability.suggestForMerchant(USER_ID, 'Unknown Merchant');
+
+      expect(result).toBeNull();
+    });
+
+    it('merges the merchant name into the suggestion result', async () => {
+      const { capability, suggestionService } = buildCapability();
+      jest
+        .spyOn(suggestionService, 'suggestForMerchant')
+        .mockResolvedValue({ categoryId: 'cat-1', occurrences: 3, totalMatches: 4 });
+
+      const result = await capability.suggestForMerchant(USER_ID, 'Uber');
+
+      expect(result).toEqual({ merchant: 'Uber', categoryId: 'cat-1', occurrences: 3, totalMatches: 4 });
+    });
   });
 });

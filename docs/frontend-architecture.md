@@ -2,7 +2,7 @@
 
 # Frontend Architecture
 
-**Version:** 1.14
+**Version:** 1.15
 
 **Status:** Draft — Phase 2.0 (Frontend Foundation), updated for Phase 2.1
 (Frontend Core UI / Design System), Phase 2.2 (Dashboard / Financial
@@ -14,7 +14,7 @@ Idempotency-Key), Phase 3.2 (Category Management — full CRUD),
 Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring
 Expenses — full CRUD, `Product-roadmap.md` Phase 2), and Phase 3.6
 (Financial Insights — read-only summary, `Product-roadmap.md` Phase 2;
-Phase 3.5 was backend/AI-only, no frontend changes)
+Phases 3.5 and 3.7 were backend/AI-only, no frontend changes)
 
 ---
 

@@ -32,6 +32,7 @@ function buildOrchestrator() {
     create: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    suggestForMerchant: jest.fn(),
   };
   const goalManagement = {
     list: jest.fn(),
@@ -210,6 +211,30 @@ describe('CapabilityOrchestrator', () => {
 
       expect(categoryManagement.delete).toHaveBeenCalledWith(USER_ID, '11111111-1111-4111-8111-111111111111');
       expect(result.data).toEqual({ deleted: true });
+    });
+
+    it('rejects suggest_category_for_merchant with a missing merchant before calling the capability', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+
+      await expect(orchestrator.execute(USER_ID, 'suggest_category_for_merchant', {})).rejects.toMatchObject({
+        error: { code: 'INVALID_CAPABILITY_PARAMETERS' },
+      });
+      expect(categoryManagement.suggestForMerchant).not.toHaveBeenCalled();
+    });
+
+    it('calls suggest_category_for_merchant with the merchant name', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+      categoryManagement.suggestForMerchant.mockResolvedValue({
+        merchant: 'Uber',
+        categoryId: 'cat-1',
+        occurrences: 3,
+        totalMatches: 4,
+      });
+
+      const result = await orchestrator.execute(USER_ID, 'suggest_category_for_merchant', { merchant: 'Uber' });
+
+      expect(categoryManagement.suggestForMerchant).toHaveBeenCalledWith(USER_ID, 'Uber');
+      expect(result.data).toMatchObject({ categoryId: 'cat-1' });
     });
   });
 

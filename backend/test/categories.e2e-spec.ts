@@ -278,4 +278,77 @@ describe('Categories (e2e)', () => {
       await request(app.getHttpServer()).delete(`/api/v1/categories/${categoryId}`).expect(200);
     });
   });
+
+  describe('GET /categories/suggest (Phase 3.7 — Better Categorization)', () => {
+    it('returns null for a merchant with no expense history', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/categories/suggest')
+        .query({ merchant: uniqueName('E2E Categories Unknown Merchant') })
+        .expect(200);
+
+      expect(response.body.data).toBeNull();
+    });
+
+    it('returns the most frequent category for a merchant, case-insensitively', async () => {
+      const foodCategory = await prisma.category.findFirstOrThrow({ where: { userId, name: 'Food' } });
+      const datingCategory = await prisma.category.findFirstOrThrow({ where: { userId, name: 'Dating' } });
+      const merchant = uniqueName('E2E Categories McDonalds');
+
+      await prisma.expense.createMany({
+        data: [
+          {
+            id: randomUUID(),
+            userId,
+            categoryId: foodCategory.id,
+            description: 'E2E Categories lunch',
+            merchant,
+            amount: 2000,
+            occurredAt: new Date(Date.UTC(currentYear, currentMonth - 1, 3)),
+            source: 'test',
+          },
+          {
+            id: randomUUID(),
+            userId,
+            categoryId: foodCategory.id,
+            description: 'E2E Categories lunch again',
+            merchant,
+            amount: 2000,
+            occurredAt: new Date(Date.UTC(currentYear, currentMonth - 1, 10)),
+            source: 'test',
+          },
+          {
+            id: randomUUID(),
+            userId,
+            categoryId: datingCategory.id,
+            description: 'E2E Categories date night',
+            merchant,
+            amount: 5000,
+            occurredAt: new Date(Date.UTC(currentYear, currentMonth - 1, 15)),
+            source: 'test',
+          },
+        ],
+      });
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/categories/suggest')
+        .query({ merchant: merchant.toUpperCase() })
+        .expect(200);
+
+      expect(response.body.data).toEqual({
+        merchant: merchant.toUpperCase(),
+        categoryId: foodCategory.id,
+        occurrences: 2,
+        totalMatches: 3,
+      });
+    });
+
+    it('rejects an empty merchant with a validation error', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/categories/suggest')
+        .query({ merchant: '' })
+        .expect(400);
+
+      expect(response.body.errors[0].code).toBe('VALIDATION_ERROR');
+    });
+  });
 });

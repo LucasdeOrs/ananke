@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { CategoryManagementCapability } from '../../application/capabilities/category-management.capability';
 import { RequestWithUser } from '../../common/request-with-user';
 import { CreateCategoryDto } from '../dto/create-category.dto';
+import { SuggestCategoryQueryDto } from '../dto/suggest-category.query.dto';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
 
 // Thin Communication Layer. Phase 3.2 — full CRUD. No business logic lives
@@ -18,6 +19,14 @@ export class CategoriesController {
   @Get()
   async list(@Req() req: RequestWithUser) {
     return this.categoryManagement.list(req.userId);
+  }
+
+  // Better Categorization (Phase 3.7). Static path, declared before any
+  // `:id` route would matter — there are none on this controller, but kept
+  // in mind for future routes here.
+  @Get('suggest')
+  async suggest(@Req() req: RequestWithUser, @Query() query: SuggestCategoryQueryDto) {
+    return this.categoryManagement.suggestForMerchant(req.userId, query.merchant);
   }
 
   @Post()

@@ -351,4 +351,16 @@ export const CAPABILITY_ACTIONS: CapabilityActionDefinition[] = [
       'Summarize spending for the current week (Monday-Sunday) vs the previous week. No budget or goal data — those are month-scoped. Use this only when the user specifically asks about this week, not for general summaries.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'suggest_category_for_merchant',
+    description:
+      "Check which category the user has used most often for a specific merchant/vendor in their own past expenses. Call this BEFORE register_expense whenever the user mentions a merchant name and the category isn't already obvious from context — use the result as one input to your classification, never as an automatic override, and still prioritize conversational context over it (e.g. a restaurant usually classified as Food should still become Dating if the user says it was a date). Returns null when there's no history for this merchant yet — that's normal for a new merchant, just classify by context as usual.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        merchant: { type: 'string', description: 'The merchant/vendor name exactly as understood from the conversation.' },
+      },
+      required: ['merchant'],
+    },
+  },
 ];

@@ -70,4 +70,9 @@ export interface ExpenseRepository {
     start: Date,
     end: Date,
   ): Promise<Record<string, number>>;
+  // All-time (not period-scoped) — "have I seen this merchant before, and
+  // what category did I usually put it in" is inherently a whole-history
+  // question, not a monthly one. Case-insensitive exact match on `merchant`
+  // (no fuzzy matching) — added for Better Categorization (Phase 3.7).
+  countActiveByMerchantAndCategory(userId: string, merchant: string): Promise<Record<string, number>>;
 }

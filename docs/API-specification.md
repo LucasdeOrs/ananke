@@ -416,6 +416,44 @@ categories, or `CATEGORY_IN_USE` (422) if any active (non-soft-deleted)
 expense or any budget still references it. A category referenced only by
 soft-deleted expenses can be deleted.
 
+GET
+
+```text
+/api/v1/categories/suggest
+```
+
+**Better Categorization (Phase 3.7).** Query: `merchant` (required). Returns
+the category the user has used most often for that merchant, based on
+their own past expenses (case-insensitive exact match, no fuzzy matching).
+
+Response when history exists
+
+```json
+{
+  "success": true,
+  "data": { "merchant": "Uber", "categoryId": "uuid", "occurrences": 7, "totalMatches": 8 },
+  "recommendations": [],
+  "warnings": []
+}
+```
+
+Response when there's no history for this merchant yet (not an error)
+
+```json
+{
+  "success": true,
+  "data": null,
+  "recommendations": [],
+  "warnings": []
+}
+```
+
+`occurrences` is how many times this exact category was used for this
+merchant; `totalMatches` is the total number of past expenses for this
+merchant across every category. This is a signal for classification, not a
+rule — it's the only input to Better Categorization approved for this
+phase (Option A); no merchant→category mapping is persisted anywhere.
+
 ---
 
 # Goals
