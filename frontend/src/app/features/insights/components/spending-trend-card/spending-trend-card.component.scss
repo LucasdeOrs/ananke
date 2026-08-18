@@ -1,0 +1,43 @@
+@use '../../../../../styles/tokens';
+
+.spending-trend-card__total {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.spending-trend-card__trend {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  margin-top: tokens.$spacing-xs;
+  font-size: 0.9rem;
+
+  &--up {
+    color: var(--app-error);
+  }
+
+  &--down {
+    color: var(--app-success);
+  }
+
+  &--flat {
+    color: var(--app-text-secondary);
+  }
+
+  mat-icon {
+    font-size: 1.1rem;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.spending-trend-card__no-baseline {
+  color: var(--app-text-secondary);
+  font-size: 0.85rem;
+}
+
+.spending-trend-card__previous {
+  margin: tokens.$spacing-sm 0 0;
+  color: var(--app-text-secondary);
+  font-size: 0.8rem;
+}

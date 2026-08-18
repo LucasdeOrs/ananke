@@ -257,6 +257,24 @@ describe('Chat (e2e)', () => {
     await prisma.category.deleteMany({ where: { userId, name: 'E2E Chat Category' } });
   });
 
+  it('executes get_monthly_insights (Phase 3.6 — Financial Insights) end-to-end', async () => {
+    const fake = script([
+      { kind: 'tool_calls', toolCalls: [{ id: 'call-1', name: 'get_monthly_insights', input: {} }] },
+      { kind: 'message', message: 'Você gastou R$5.000 esse mês.' },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/chat')
+      .send({ message: 'Resume meu mês' })
+      .expect(201);
+
+    expect(response.body.data.message).toBe('Você gastou R$5.000 esse mês.');
+    const toolResultMessage = fake.receivedRequests[1].messages.find((m) => m.role === 'tool_result');
+    const payload = JSON.parse(toolResultMessage!.toolResults![0].content);
+    expect(payload).toHaveProperty('totalSpent');
+    expect(payload).toHaveProperty('budgetHealth');
+  });
+
   it('rejects an empty message with a validation error', async () => {
     const response = await request(app.getHttpServer()).post('/api/v1/chat').send({ message: '' }).expect(400);
 
@@ -279,11 +297,11 @@ describe('Chat (e2e)', () => {
   // Must stay the LAST test in this file: the ThrottlerGuard's in-memory
   // bucket is shared by every POST /chat call made against this app instance
   // (same IP, same route) for the whole suite. By this point the prior tests
-  // above have already used 13 of the 20 req/min budget — 7 more requests
+  // above have already used 14 of the 20 req/min budget — 6 more requests
   // reach the limit exactly, and the next one must be rejected.
   it('rate-limits POST /chat once the 20 requests/minute budget is exhausted', async () => {
-    script(Array.from({ length: 7 }, () => ({ kind: 'message' as const, message: 'ok' })));
-    for (let i = 0; i < 7; i++) {
+    script(Array.from({ length: 6 }, () => ({ kind: 'message' as const, message: 'ok' })));
+    for (let i = 0; i < 6; i++) {
       await request(app.getHttpServer()).post('/api/v1/chat').send({ message: 'oi' }).expect(201);
     }
 

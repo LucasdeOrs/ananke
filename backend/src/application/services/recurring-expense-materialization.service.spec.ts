@@ -91,6 +91,22 @@ class InMemoryExpenseRepository implements ExpenseRepository {
       this.items.set(expense.id, expense);
     }
   }
+
+  async sumActiveAmountForDateRange(userId: string, start: Date, end: Date): Promise<number> {
+    return [...this.items.values()]
+      .filter(
+        (e) =>
+          e.userId === userId &&
+          !e.isDeleted &&
+          e.occurredAt.getTime() >= start.getTime() &&
+          e.occurredAt.getTime() < end.getTime(),
+      )
+      .reduce((sum, e) => sum + e.amount.value, 0);
+  }
+
+  async sumActiveAmountsByCategoriesForDateRange(): Promise<Record<string, number>> {
+    return {};
+  }
 }
 
 class InMemoryRecurringExpenseRepository implements RecurringExpenseRepository {

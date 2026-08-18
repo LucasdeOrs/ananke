@@ -744,7 +744,9 @@ Response
 
 # Insights
 
-**Not implemented in this phase.** Financial Insights is a future capability — use Financial Planning above for currently available projection data.
+**Full read-only surface as of Phase 3.6** (Capability 5 — the second
+`Product-roadmap.md` Phase 2 feature, mapped from "Financial Reports").
+Nothing here is ever persisted or mutated.
 
 GET
 
@@ -752,17 +754,89 @@ GET
 /api/v1/insights/monthly
 ```
 
-GET
+Query: `month`, `year` (both optional, default to the current period, same
+convention as `/planning/*`).
 
-```text
-/api/v1/insights/weekly
+Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "period": { "month": 8, "year": 2026 },
+    "totalSpent": 500000,
+    "topCategories": [
+      { "categoryId": "uuid", "amount": 300000, "percentageOfTotal": 60 }
+    ],
+    "spendingTrend": {
+      "currentTotal": 500000,
+      "previousTotal": 400000,
+      "changeAmount": 100000,
+      "changePercent": 25,
+      "byCategory": [
+        { "categoryId": "uuid", "currentAmount": 300000, "previousAmount": 200000, "changeAmount": 100000, "changePercent": 50 }
+      ]
+    },
+    "budgetHealth": {
+      "totalBudgets": 4,
+      "withinLimitCount": 2,
+      "approachingLimitCount": 1,
+      "exceededCount": 1,
+      "totalBudgeted": 800000,
+      "totalConsumed": 650000
+    }
+  },
+  "recommendations": [],
+  "warnings": []
+}
 ```
+
+`topCategories` is limited to the top 5, includes categories with no budget
+configured (total spending, not just budgeted spending), and is sorted
+highest first. `changePercent` is `null` wherever there is no
+previous-period baseline to compare against (rather than an infinite or
+invented percentage). `budgetHealth`'s `approachingLimitCount` uses the same
+80% utilization threshold as the `BUDGET_WARNING` recommendation.
+`recommendations` reuses the same Recommendation Engine as `/planning/*`
+for this period — no new recommendation type exists for Insights.
 
 GET
 
 ```text
 /api/v1/insights/categories
 ```
+
+Same query as above. Response is `{period, categories: [...]}` — the same
+per-category shape as `topCategories` above, but the full list (not
+truncated to 5).
+
+GET
+
+```text
+/api/v1/insights/weekly
+```
+
+No query parameters — always the current ISO week (Monday-Sunday
+containing today). Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "period": { "weekStart": "2026-08-17", "weekEnd": "2026-08-23" },
+    "totalSpent": 42000,
+    "topCategories": [
+      { "categoryId": "uuid", "amount": 42000, "percentageOfTotal": 100 }
+    ],
+    "spendingTrend": { "currentTotal": 42000, "previousTotal": 35000, "changeAmount": 7000, "changePercent": 20 }
+  },
+  "recommendations": [],
+  "warnings": []
+}
+```
+
+No `budgetHealth`, no recommendations — budgets and goals are month-scoped
+concepts and don't apply at week granularity.
 
 ---
 

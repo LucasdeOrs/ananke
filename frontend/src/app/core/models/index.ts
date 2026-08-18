@@ -6,6 +6,7 @@ export * from './chat.model';
 export * from './expense.model';
 export * from './financial-profile.model';
 export * from './goal.model';
+export * from './insights.model';
 export * from './planning.model';
 export * from './recommendation.model';
 export * from './recurring-expense.model';

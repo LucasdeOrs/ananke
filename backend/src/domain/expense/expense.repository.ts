@@ -59,4 +59,15 @@ export interface ExpenseRepository {
   // requests via the DB-level @@unique([recurringExpenseId, occurrenceDate])
   // constraint + skipDuplicates — never an app-level if(!exists)create().
   createManyMaterialized(expenses: Expense[]): Promise<void>;
+  // Arbitrary [start, end) date range, not just a calendar month — added for
+  // Financial Insights' weekly view (Phase 3.6), the first thing in this
+  // domain that isn't month/year-scoped. `end` is exclusive, same convention
+  // as every month-based method above.
+  sumActiveAmountForDateRange(userId: string, start: Date, end: Date): Promise<number>;
+  sumActiveAmountsByCategoriesForDateRange(
+    userId: string,
+    categoryIds: string[],
+    start: Date,
+    end: Date,
+  ): Promise<Record<string, number>>;
 }

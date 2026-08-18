@@ -82,6 +82,40 @@ class InMemoryExpenseRepository implements ExpenseRepository {
   }
 
   async createManyMaterialized(): Promise<void> {}
+
+  async sumActiveAmountForDateRange(userId: string, start: Date, end: Date): Promise<number> {
+    return [...this.items.values()]
+      .filter(
+        (e) =>
+          e.userId === userId &&
+          !e.isDeleted &&
+          e.occurredAt.getTime() >= start.getTime() &&
+          e.occurredAt.getTime() < end.getTime(),
+      )
+      .reduce((sum, e) => sum + e.amount.value, 0);
+  }
+
+  async sumActiveAmountsByCategoriesForDateRange(
+    userId: string,
+    categoryIds: string[],
+    start: Date,
+    end: Date,
+  ): Promise<Record<string, number>> {
+    const sums: Record<string, number> = {};
+    for (const categoryId of categoryIds) {
+      sums[categoryId] = [...this.items.values()]
+        .filter(
+          (e) =>
+            e.userId === userId &&
+            !e.isDeleted &&
+            e.categoryId === categoryId &&
+            e.occurredAt.getTime() >= start.getTime() &&
+            e.occurredAt.getTime() < end.getTime(),
+        )
+        .reduce((sum, e) => sum + e.amount.value, 0);
+    }
+    return sums;
+  }
 }
 
 class StubRecurringExpenseRepository implements RecurringExpenseRepository {

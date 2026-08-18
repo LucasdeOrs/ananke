@@ -45,6 +45,11 @@ function buildOrchestrator() {
     update: jest.fn(),
     delete: jest.fn(),
   };
+  const financialInsights = {
+    getMonthlySummary: jest.fn(),
+    getCategoryBreakdown: jest.fn(),
+    getWeeklySummary: jest.fn(),
+  };
 
   const orchestrator = new CapabilityOrchestrator(
     expenseManagement as never,
@@ -55,6 +60,7 @@ function buildOrchestrator() {
     categoryManagement as never,
     goalManagement as never,
     recurringExpenseManagement as never,
+    financialInsights as never,
   );
 
   return {
@@ -67,6 +73,7 @@ function buildOrchestrator() {
     categoryManagement,
     goalManagement,
     recurringExpenseManagement,
+    financialInsights,
   };
 }
 
@@ -331,6 +338,36 @@ describe('CapabilityOrchestrator', () => {
         '11111111-1111-4111-8111-111111111111',
       );
       expect(result.data).toEqual({ deleted: true });
+    });
+  });
+
+  describe('financial insights (Phase 3.6)', () => {
+    it('calls get_monthly_insights with an optional period', async () => {
+      const { orchestrator, financialInsights } = buildOrchestrator();
+      financialInsights.getMonthlySummary.mockResolvedValue({ totalSpent: 0 });
+
+      await orchestrator.execute(USER_ID, 'get_monthly_insights', { month: 8, year: 2026 });
+
+      expect(financialInsights.getMonthlySummary).toHaveBeenCalledWith(USER_ID, 8, 2026);
+    });
+
+    it('calls get_category_breakdown with an optional period', async () => {
+      const { orchestrator, financialInsights } = buildOrchestrator();
+      financialInsights.getCategoryBreakdown.mockResolvedValue({ categories: [] });
+
+      await orchestrator.execute(USER_ID, 'get_category_breakdown', { month: 8, year: 2026 });
+
+      expect(financialInsights.getCategoryBreakdown).toHaveBeenCalledWith(USER_ID, 8, 2026);
+    });
+
+    it('calls get_weekly_insights with no parameters required', async () => {
+      const { orchestrator, financialInsights } = buildOrchestrator();
+      financialInsights.getWeeklySummary.mockResolvedValue({ totalSpent: 0 });
+
+      const result = await orchestrator.execute(USER_ID, 'get_weekly_insights', {});
+
+      expect(financialInsights.getWeeklySummary).toHaveBeenCalledWith(USER_ID);
+      expect(result.data).toEqual({ totalSpent: 0 });
     });
   });
 });

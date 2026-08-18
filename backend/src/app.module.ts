@@ -7,6 +7,7 @@ import { ChatModule } from './api/chat/chat.module';
 import { ExpensesModule } from './api/expenses/expenses.module';
 import { GoalsModule } from './api/goals/goals.module';
 import { HealthModule } from './api/health/health.module';
+import { InsightsModule } from './api/insights/insights.module';
 import { PlanningModule } from './api/planning/planning.module';
 import { ProfileModule } from './api/profile/profile.module';
 import { RecurringExpensesModule } from './api/recurring-expenses/recurring-expenses.module';
@@ -35,6 +36,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
     PlanningModule,
     SimulationsModule,
     RecurringExpensesModule,
+    InsightsModule,
     ChatModule,
   ],
   providers: [

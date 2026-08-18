@@ -1,0 +1,33 @@
+@use '../../../../../styles/tokens';
+
+.top-categories-card__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+}
+
+.top-categories-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: tokens.$spacing-md;
+  margin-bottom: tokens.$spacing-xs;
+}
+
+.top-categories-card__name {
+  font-weight: 500;
+}
+
+.top-categories-card__amount {
+  font-weight: 600;
+}
+
+.top-categories-card__percentage {
+  display: block;
+  margin-top: tokens.$spacing-xs;
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}

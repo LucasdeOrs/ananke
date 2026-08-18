@@ -1,0 +1,29 @@
+<app-card class="budget-health-card" title="Budget Health">
+  @if (loading()) {
+    <app-loading-state message="Loading budget health…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else {
+    @if (health(); as h) {
+      @if (h.totalBudgets === 0) {
+        <app-empty-state icon="account_balance_wallet" title="No budgets configured" description="Set up a budget to see its health here." />
+      } @else {
+        <div class="budget-health-card__stats">
+          <div class="budget-health-card__stat">
+            <span class="budget-health-card__count">{{ h.withinLimitCount }}</span>
+            <span class="budget-health-card__label">Within limit</span>
+          </div>
+          <div class="budget-health-card__stat budget-health-card__stat--warning">
+            <span class="budget-health-card__count">{{ h.approachingLimitCount }}</span>
+            <span class="budget-health-card__label">Approaching</span>
+          </div>
+          <div class="budget-health-card__stat budget-health-card__stat--critical">
+            <span class="budget-health-card__count">{{ h.exceededCount }}</span>
+            <span class="budget-health-card__label">Exceeded</span>
+          </div>
+        </div>
+        <p class="budget-health-card__totals">{{ h.totalConsumed | money }} of {{ h.totalBudgeted | money }} budgeted</p>
+      }
+    }
+  }
+</app-card>
