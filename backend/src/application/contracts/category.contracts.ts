@@ -19,6 +19,16 @@ export interface UpdateCategoryRequest {
   name?: string;
 }
 
+// GET /categories/suggest — Better Categorization (Phase 3.7). `null` means
+// no history exists for this merchant; the caller (AI or a future UI)
+// falls back to classifying by context as usual.
+export interface CategorySuggestionResult {
+  merchant: string;
+  categoryId: string;
+  occurrences: number;
+  totalMatches: number;
+}
+
 export function toCategoryView(category: Category): CategoryView {
   return { id: category.id, name: category.name };
 }

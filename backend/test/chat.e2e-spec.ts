@@ -275,6 +275,22 @@ describe('Chat (e2e)', () => {
     expect(payload).toHaveProperty('budgetHealth');
   });
 
+  it('executes suggest_category_for_merchant (Phase 3.7 — Better Categorization) end-to-end', async () => {
+    const fake = script([
+      { kind: 'tool_calls', toolCalls: [{ id: 'call-1', name: 'suggest_category_for_merchant', input: { merchant: 'E2E Chat Unknown Merchant' } }] },
+      { kind: 'message', message: 'Não tenho histórico desse estabelecimento ainda.' },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/chat')
+      .send({ message: 'Anota um Uber de 30 reais' })
+      .expect(201);
+
+    expect(response.body.data.message).toBe('Não tenho histórico desse estabelecimento ainda.');
+    const toolResultMessage = fake.receivedRequests[1].messages.find((m) => m.role === 'tool_result');
+    expect(toolResultMessage!.toolResults![0].content).toBe('null');
+  });
+
   it('rejects an empty message with a validation error', async () => {
     const response = await request(app.getHttpServer()).post('/api/v1/chat').send({ message: '' }).expect(400);
 
@@ -297,11 +313,11 @@ describe('Chat (e2e)', () => {
   // Must stay the LAST test in this file: the ThrottlerGuard's in-memory
   // bucket is shared by every POST /chat call made against this app instance
   // (same IP, same route) for the whole suite. By this point the prior tests
-  // above have already used 14 of the 20 req/min budget — 6 more requests
+  // above have already used 15 of the 20 req/min budget — 5 more requests
   // reach the limit exactly, and the next one must be rejected.
   it('rate-limits POST /chat once the 20 requests/minute budget is exhausted', async () => {
-    script(Array.from({ length: 6 }, () => ({ kind: 'message' as const, message: 'ok' })));
-    for (let i = 0; i < 6; i++) {
+    script(Array.from({ length: 5 }, () => ({ kind: 'message' as const, message: 'ok' })));
+    for (let i = 0; i < 5; i++) {
       await request(app.getHttpServer()).post('/api/v1/chat').send({ message: 'oi' }).expect(201);
     }
 

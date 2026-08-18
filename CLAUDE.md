@@ -237,9 +237,11 @@ scope: Category Management and Goal Management.
 
 Phase 2 features:
 
-- Recurring Expenses — done.
-- Financial Insights, Better Categorization, Automatic Notifications,
-  Improved Conversations — not started.
+- Recurring Expenses, Financial Insights, Better Categorization — done.
+- Automatic Notifications, Improved Conversations — not started; both need
+  an architecture decision before any spec (Notifications: scheduler +
+  delivery channel; Improved Conversations: whether to reverse the
+  deliberate "no persisted history" choice).
 
 Do not start a new Phase 2 feature without an explicit product decision.
 

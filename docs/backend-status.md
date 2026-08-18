@@ -2,9 +2,9 @@
 
 # Backend Status
 
-**Version:** 1.5
+**Version:** 1.6
 
-**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`), Phase 3.5 (AI capability whitelist expansion — Category/Goal/Recurring Expense management exposed to chat), and Phase 3.6 (Financial Insights — Capability 5, read-only summaries/trends/budget health)
+**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`), Phase 3.5 (AI capability whitelist expansion — Category/Goal/Recurring Expense management exposed to chat), Phase 3.6 (Financial Insights — Capability 5, read-only summaries/trends/budget health), and Phase 3.7 (Better Categorization — merchant history suggestion, Phase 2 of `Product-roadmap.md`)
 
 ---
 
@@ -43,7 +43,8 @@ inferred from the `ON DELETE RESTRICT` foreign key failing. `color`/`icon`/
 exposed through `CategoryView` (approved Phase 3.2 decision — `isDefault`
 is used internally by the domain entity to enforce the delete rule, never
 serialized). No migration was needed — every column CRUD needed already
-existed.
+existed. Phase 3.7 added `GET /categories/suggest?merchant=X` (see "Better
+Categorization" below) to this same controller/module.
 
 **Goal Management** (full CRUD as of Phase 3.3, Capability 4 of 7 in
 `Capabilities-specification.md` — not a `Product-roadmap.md`-named
@@ -112,17 +113,36 @@ day one (`get_monthly_insights`, `get_category_breakdown`,
 `get_weekly_insights` — see Phase 3.5's checklist rule below), unlike
 Category/Goal/Recurring Expenses.
 
+**Better Categorization** (as of Phase 3.7 — the third `Product-roadmap.md`
+Phase 2 feature) — `GET /categories/suggest?merchant=X`, approved Option A:
+no new domain entity, no persisted merchant→category mapping table.
+`CategorySuggestionService` queries the user's own `Expense` history for
+active expenses with a case-insensitive exact match on `merchant`, groups
+by `categoryId`, and `suggestCategoryForMerchant()` (pure function,
+`domain/category/category-suggestion.calculator.ts`) picks the most
+frequent one. Returns `null` when there's no history for that merchant —
+normal for a first-time merchant, not an error. Exposed to the AI as
+`suggest_category_for_merchant`, with `Prompt-constitution.md` instructing
+the agent to treat it as one signal among others, never an override —
+conversational context still wins (a merchant usually Food should still
+become Dating if the user says it was a date). "Behavior patterns" (the
+fourth thing `Product-roadmap.md`'s Better Categorization bullet
+mentions) was deliberately left out of scope — too vague to specify
+without further product decisions. No frontend surface (approved scope
+decision) — the REST endpoint exists for testability and consistency, same
+justification as `/insights/weekly`.
+
 ## Cross-cutting
 
 - **Recommendation Engine** — deterministic (`BUDGET_WARNING`, `BUDGET_EXCEEDED`, `GOAL_AT_RISK`, `SAFE_TO_SPEND`), surfaced via `recommendations` at the top of the response envelope on `GET /budgets`, `GET /planning/*`, `POST /simulations`. Not wired into `POST`/`PUT` on `/expenses` or `/budgets` (deliberate scoping decision).
-- **AI Conversation Layer** — `POST /chat`, Claude Sonnet 5 via a replaceable `AiProviderPort`, closed 27-action capability whitelist (12 original + 12 added in Phase 3.5 for Category/Goal/Recurring Expense management + 3 added in Phase 3.6 for Financial Insights — see "Important architectural decisions" below), bounded tool-use loop (`MAX_TOOL_ITERATIONS=3`), in-memory short-term conversation memory (no persistence).
+- **AI Conversation Layer** — `POST /chat`, Claude Sonnet 5 via a replaceable `AiProviderPort`, closed 28-action capability whitelist (12 original + 12 added in Phase 3.5 for Category/Goal/Recurring Expense management + 3 added in Phase 3.6 for Financial Insights + 1 added in Phase 3.7 for Better Categorization — see "Important architectural decisions" below), bounded tool-use loop (`MAX_TOOL_ITERATIONS=3`), in-memory short-term conversation memory (no persistence).
 - **Production hardening** — CORS (explicit origin, no wildcard), request context (`AsyncLocalStorage`-backed `requestId`/`correlationId`, returned as `X-Request-Id`/`X-Correlation-Id` headers), structured per-request logging, Idempotency-Key (`POST /expenses` and `POST /simulations`, in-memory, 24h TTL), Helmet, 1mb body limit, request timeouts (15s default / 100s on `/chat`), chat rate limiting (20 req/min/IP).
 - **Contract stabilization** — standard envelope (`{success, data, recommendations, warnings}`) implemented and documented everywhere except `GET /health` (deliberate, permanent exception); consistent error-code table in `docs/observability.md`.
 
 ## Quality gate (this phase)
 
 - Fresh-environment reproducibility verified end-to-end: `rm -rf node_modules` → `npm install` → migrate → seed → start → all main endpoints validated, using an isolated throwaway Postgres container (the real dev DB was never at risk).
-- 213 automated tests passing (156 unit, 57 e2e), `tsc --noEmit` clean — as of Phase 1.8. Updated in Phase 3.2 to 258 (187 unit, 71 e2e) after Category Management's full CRUD. Updated in Phase 3.3 to 297 (210 unit, 87 e2e) after Goal Management's full CRUD. Updated in Phase 3.4 to 350 (252 unit, 98 e2e) after Recurring Expenses' full CRUD + lazy materialization. Updated in Phase 3.5 to 364 (265 unit, 99 e2e) after the AI capability whitelist expansion. Updated in Phase 3.6 to 388 (284 unit, 104 e2e) after Financial Insights.
+- 213 automated tests passing (156 unit, 57 e2e), `tsc --noEmit` clean — as of Phase 1.8. Updated in Phase 3.2 to 258 (187 unit, 71 e2e) after Category Management's full CRUD. Updated in Phase 3.3 to 297 (210 unit, 87 e2e) after Goal Management's full CRUD. Updated in Phase 3.4 to 350 (252 unit, 98 e2e) after Recurring Expenses' full CRUD + lazy materialization. Updated in Phase 3.5 to 364 (265 unit, 99 e2e) after the AI capability whitelist expansion. Updated in Phase 3.6 to 388 (284 unit, 104 e2e) after Financial Insights. Updated in Phase 3.7 to 401 (293 unit, 108 e2e) after Better Categorization.
 - Seed now provisions a usable non-empty starting state (realistic income/investment goal, 3 example budgets for the current period) instead of all-zero values.
 
 ---
@@ -167,7 +187,7 @@ In rough priority order, none started:
 4. ~~Recurring Expenses~~ — done, Phase 3.4 (`Product-roadmap.md` Phase 2).
 5. ~~AI capability whitelist expansion~~ — done, Phase 3.5.
 6. ~~Financial Insights~~ (Capability 5 / "Financial Reports" in `Product-roadmap.md`'s Phase 2) — done, Phase 3.6.
-7. **Better Categorization** — Phase 3.7, next up. Depends on 3.5 (the AI needs `update_category` to act on corrections) and needs its own product-decision pass before a technical spec (what "merchant history" means concretely, how corrections get persisted and reused).
-8. **Automatic Notifications** and **Improved Conversations** — deliberately last. Both need an architecture decision before any spec: Notifications needs a scheduler + delivery channel (infrastructure this project has avoided so far); Improved Conversations needs a decision on whether to reverse the deliberate "no persisted history" choice, or find a middle ground.
+7. ~~Better Categorization~~ (Option A — merchant-history suggestion, no new domain entity) — done, Phase 3.7. This closes out every `Product-roadmap.md` Phase 2 feature except the two deliberately deferred below.
+8. **Automatic Notifications** and **Improved Conversations** — next, and the last two Phase 2 features. Both need an architecture decision before any spec: Notifications needs a scheduler + delivery channel (infrastructure this project has avoided so far); Improved Conversations needs a decision on whether to reverse the deliberate "no persisted history" choice, or find a middle ground.
 9. **AI-conversation-specific observability** — capability/tool/business execution time, prompt version tracking, per `System-architecture.md`'s full Observability vision.
 10. **Real authentication** — only once there's an actual reason to move beyond the single-user model (per `Product-roadmap.md`'s "avoid building infrastructure before proving the need").

@@ -21,6 +21,7 @@ import { CreateSimulationDto } from '../../api/dto/create-simulation.dto';
 import { ListBudgetsQueryDto } from '../../api/dto/list-budgets.query.dto';
 import { ListExpensesQueryDto } from '../../api/dto/list-expenses.query.dto';
 import { PeriodQueryDto } from '../../api/dto/period.query.dto';
+import { SuggestCategoryQueryDto } from '../../api/dto/suggest-category.query.dto';
 import { UpdateProfileDto } from '../../api/dto/update-profile.dto';
 import {
   DeleteCategoryActionDto,
@@ -191,6 +192,10 @@ export class CapabilityOrchestrator {
       }
       case 'get_weekly_insights': {
         return toActionResult(await this.financialInsights.getWeeklySummary(userId));
+      }
+      case 'suggest_category_for_merchant': {
+        const dto = await validateDto(SuggestCategoryQueryDto, parameters);
+        return toActionResult(await this.categoryManagement.suggestForMerchant(userId, dto.merchant));
       }
       default:
         // Unreachable given the isKnownAction guard above; satisfies the compiler.
