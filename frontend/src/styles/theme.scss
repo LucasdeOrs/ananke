@@ -1,0 +1,106 @@
+// Ananke — Material 3 theme
+//
+// Light theme applied by default, dark theme toggled via ThemeService
+// (core/services/theme.service.ts), which adds/removes `.dark-theme` /
+// `.light-theme` on <html> — this file only defines what those classes do,
+// it does not know about the toggle mechanism itself.
+
+@use '@angular/material' as mat;
+@use 'sass:color';
+@use 'variables' as tokens;
+
+@include mat.core();
+
+$ananke-light-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: tokens.$ananke-primary-palette,
+      tertiary: tokens.$ananke-tertiary-palette,
+    ),
+    typography: tokens.$ananke-typography-config,
+    density: (
+      scale: tokens.$ananke-density-scale,
+    ),
+  )
+);
+
+$ananke-dark-theme: mat.define-theme(
+  (
+    color: (
+      theme-type: dark,
+      primary: tokens.$ananke-primary-palette,
+      tertiary: tokens.$ananke-tertiary-palette,
+    ),
+    typography: tokens.$ananke-typography-config,
+    density: (
+      scale: tokens.$ananke-density-scale,
+    ),
+  )
+);
+
+// --- Semantic --app-* aliases -----------------------------------------
+//
+// Verified empirically against this project's actual compiled CSS
+// (Phase 2.1 audit) before writing this: `mat.define-theme()` +
+// `mat.all-component-themes()`/`all-component-colors()` in Angular
+// Material 18.2 does NOT emit generic `--mat-sys-*` role custom properties
+// (that naming only exists with the newer `mat.theme()` unified mixin).
+// It only emits `--mat-app-background-color` / `--mat-app-text-color` as
+// reusable app-level custom properties, plus a full theme-invariant
+// elevation shadow system (`--mat-app-elevation-shadow-level-0..24`).
+//
+// There is no generic app-level custom property for surface / secondary
+// text / border / error in this API. Those role *colors* still genuinely
+// come from Material (via `mat.get-theme-color($theme, <role>)`, which
+// reads the same M3 role palette `define-theme()` already computed) —
+// only the mechanism differs: extracted at Sass-compile-time into our own
+// `--app-*` custom property instead of aliasing a Material CSS variable
+// that doesn't exist.
+//
+// `--app-success` / `--app-warning` / `--app-info` have no Material role
+// at all (M3 only defines primary/secondary/tertiary/error) — these are
+// the only genuinely new colors in this file, chosen for reasonable
+// contrast in both themes, not aliases of anything.
+@function _role($theme, $role) {
+  @return mat.get-theme-color($theme, $role);
+}
+
+@mixin _semantic-tokens($theme, $success, $warning, $info) {
+  --app-background: var(--mat-app-background-color);
+  --app-text: var(--mat-app-text-color);
+  --app-surface: #{_role($theme, surface)};
+  --app-text-secondary: #{_role($theme, on-surface-variant)};
+  // M3 has no discrete "disabled text" role — 38% opacity on-surface is the
+  // standard M3 disabled-content opacity.
+  --app-text-disabled: #{color.change(_role($theme, on-surface), $alpha: 0.38)};
+  --app-border: #{_role($theme, outline-variant)};
+  --app-error: #{_role($theme, error)};
+  --app-success: #{$success};
+  --app-warning: #{$warning};
+  --app-info: #{$info};
+}
+
+:root {
+  @include mat.all-component-themes($ananke-light-theme);
+  @include mat.typography-hierarchy($ananke-light-theme);
+  @include _semantic-tokens($ananke-light-theme, #2e7d32, #ed6c02, #0288d1);
+}
+
+// Explicit manual override, and the class ThemeService applies for a
+// user-chosen dark mode.
+.dark-theme {
+  @include mat.all-component-colors($ananke-dark-theme);
+  @include _semantic-tokens($ananke-dark-theme, #81c784, #ffb74d, #4fc3f7);
+}
+
+// Automatic fallback to the OS preference when no explicit choice was made
+// (ThemeService only ever adds `.light-theme` or `.dark-theme`, never
+// leaves both absent once initialized — this covers the first paint before
+// JS runs, and any context where ThemeService isn't present at all).
+@media (prefers-color-scheme: dark) {
+  :root:not(.light-theme):not(.dark-theme) {
+    @include mat.all-component-colors($ananke-dark-theme);
+    @include _semantic-tokens($ananke-dark-theme, #81c784, #ffb74d, #4fc3f7);
+  }
+}

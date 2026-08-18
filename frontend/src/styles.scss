@@ -1,0 +1,13 @@
+// Global styles entry point — see src/styles/theme.scss for the Material 3
+// theme definition and src/styles/variables.scss for design tokens.
+@use 'styles/theme';
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+}

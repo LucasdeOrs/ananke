@@ -1,0 +1,30 @@
+<app-card class="safe-to-spend-card" title="Safe to Spend">
+  @if (loading()) {
+    <app-loading-state message="Loading safe-to-spend…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else {
+    @if (data(); as safeToSpend) {
+      <div class="safe-to-spend-card__body">
+        <p class="safe-to-spend-card__limit">{{ safeToSpend.safeSpendingLimit | money }}</p>
+        <span
+          class="safe-to-spend-card__confidence"
+          [class]="'safe-to-spend-card__confidence--' + safeToSpend.confidence"
+        >
+          {{ safeToSpend.confidence }} confidence
+        </span>
+
+        <dl class="safe-to-spend-card__list">
+          <div class="safe-to-spend-card__row">
+            <dt>Projected Investment</dt>
+            <dd>{{ safeToSpend.projectedInvestment | money }}</dd>
+          </div>
+          <div class="safe-to-spend-card__row">
+            <dt>Projected Balance</dt>
+            <dd>{{ safeToSpend.projectedBalance | money }}</dd>
+          </div>
+        </dl>
+      </div>
+    }
+  }
+</app-card>

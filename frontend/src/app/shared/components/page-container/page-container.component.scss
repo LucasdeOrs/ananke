@@ -1,0 +1,36 @@
+@use '../../../../styles/tokens';
+
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-lg;
+}
+
+.page-container__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: tokens.$spacing-md;
+  flex-wrap: wrap;
+}
+
+.page-container__title {
+  margin: 0;
+}
+
+.page-container__subtitle {
+  margin: tokens.$spacing-xs 0 0;
+  color: var(--app-text-secondary);
+}
+
+.page-container__actions {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+}
+
+.page-container__body {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+}

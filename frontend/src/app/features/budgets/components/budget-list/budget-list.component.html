@@ -1,0 +1,36 @@
+@if (loading() && budgets().length === 0) {
+  <app-loading-state message="Loading budgets…" />
+} @else if (error()) {
+  <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+} @else if (budgets().length === 0) {
+  <app-empty-state
+    icon="pie_chart"
+    title="No budgets for this period"
+    description="No budgets have been configured for this period yet."
+    actionLabel="New budget"
+    (action)="create.emit()"
+  />
+} @else {
+  <div class="budget-list" role="table">
+    @for (item of budgets(); track item.id) {
+      <div class="budget-list__row" role="row">
+        <div class="budget-list__header">
+          <span class="budget-list__category">{{ categoriesService.nameFor(item.categoryId) }}</span>
+          <span class="budget-list__status" [class]="'budget-list__status--' + item.status">
+            {{ item.status === 'exceeded' ? 'Exceeded' : 'Within limit' }}
+          </span>
+          <button mat-icon-button type="button" aria-label="Edit budget" (click)="edit.emit(item)">
+            <mat-icon>edit</mat-icon>
+          </button>
+        </div>
+
+        <mat-progress-bar [value]="item.utilization" [color]="item.status === 'exceeded' ? 'warn' : 'primary'" />
+
+        <div class="budget-list__figures">
+          <span>{{ item.consumedAmount | money }} of {{ item.limitAmount | money }}</span>
+          <span>{{ item.remainingAmount | money }} left · {{ item.utilization }}%</span>
+        </div>
+      </div>
+    }
+  </div>
+}

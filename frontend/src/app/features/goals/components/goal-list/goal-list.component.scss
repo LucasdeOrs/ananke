@@ -1,0 +1,69 @@
+@use '../../../../../styles/tokens';
+
+.goal-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-list__header {
+  display: grid;
+  grid-template-columns: 1fr 140px 88px;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  color: var(--app-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.goal-list__amount-col {
+  text-align: right;
+}
+
+.goal-list__actions-col {
+  text-align: right;
+}
+
+.goal-list__row {
+  display: grid;
+  grid-template-columns: 1fr 140px 88px;
+  align-items: center;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  border-bottom: 1px solid var(--app-border);
+  transition: opacity tokens.$transition-fast tokens.$ease-standard;
+
+  &--deleting {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.goal-list__cell--amount {
+  text-align: right;
+  font-weight: 500;
+}
+
+.goal-list__cell--actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 599.98px) {
+  .goal-list__header {
+    display: none;
+  }
+
+  .goal-list__row {
+    grid-template-columns: 1fr;
+    gap: tokens.$spacing-xs;
+  }
+
+  .goal-list__cell--amount {
+    text-align: left;
+  }
+
+  .goal-list__cell--actions {
+    justify-content: flex-start;
+  }
+}

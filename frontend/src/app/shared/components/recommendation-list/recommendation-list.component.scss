@@ -1,0 +1,73 @@
+@use '../../../../styles/tokens';
+
+.recommendation-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recommendation-list__item {
+  display: flex;
+  align-items: flex-start;
+  gap: tokens.$spacing-sm;
+  padding: tokens.$spacing-sm 0;
+  border-left: 3px solid transparent;
+  padding-left: tokens.$spacing-sm;
+
+  & + & {
+    border-top: 1px solid var(--app-border);
+  }
+
+  &--critical {
+    border-left-color: var(--app-error);
+  }
+
+  &--warning {
+    border-left-color: var(--app-warning);
+  }
+
+  &--info {
+    border-left-color: var(--app-info);
+  }
+}
+
+.recommendation-list__icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.recommendation-list__item--critical .recommendation-list__icon {
+  color: var(--app-error);
+}
+
+.recommendation-list__item--warning .recommendation-list__icon {
+  color: var(--app-warning);
+}
+
+.recommendation-list__item--info .recommendation-list__icon {
+  color: var(--app-info);
+}
+
+.recommendation-list__body {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+  min-width: 0;
+}
+
+.recommendation-list__title {
+  font-weight: 500;
+}
+
+.recommendation-list__description {
+  font-size: 0.875rem;
+  color: var(--app-text-secondary);
+}
+
+.recommendation-list__action {
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--app-text-secondary);
+}

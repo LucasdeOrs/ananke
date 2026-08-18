@@ -1,0 +1,54 @@
+@use '../../../../../styles/tokens';
+
+.chat-message-list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: tokens.$spacing-sm;
+}
+
+.chat-message {
+  max-width: 75%;
+  padding: tokens.$spacing-sm tokens.$spacing-md;
+  border-radius: tokens.$radius-lg;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-message--user {
+  align-self: flex-end;
+  background-color: var(--mat-app-background-color);
+  border: 1px solid var(--app-border);
+}
+
+.chat-message--assistant {
+  align-self: flex-start;
+  background-color: var(--app-surface);
+}
+
+.chat-message--pending {
+  color: var(--app-text-secondary);
+  font-style: italic;
+}
+
+.chat-message__text {
+  margin: 0;
+}
+
+.chat-message-list__error {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+  color: var(--app-error);
+}
+
+.chat-message-list__error-text {
+  margin: 0;
+}
+
+.chat-message-list__anchor {
+  height: 1px;
+}

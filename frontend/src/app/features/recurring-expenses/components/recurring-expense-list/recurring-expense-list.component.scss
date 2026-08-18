@@ -1,0 +1,73 @@
+@use '../../../../../styles/tokens';
+
+.recurring-expense-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.recurring-expense-list__header {
+  display: grid;
+  grid-template-columns: 1fr 120px 110px 110px 88px;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  color: var(--app-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.recurring-expense-list__amount-col {
+  text-align: right;
+}
+
+.recurring-expense-list__date-col {
+  text-align: right;
+}
+
+.recurring-expense-list__actions-col {
+  text-align: right;
+}
+
+.recurring-expense-list__row {
+  display: grid;
+  grid-template-columns: 1fr 120px 110px 110px 88px;
+  align-items: center;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  border-bottom: 1px solid var(--app-border);
+  transition: opacity tokens.$transition-fast tokens.$ease-standard;
+
+  &--deleting {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.recurring-expense-list__cell--amount {
+  text-align: right;
+  font-weight: 500;
+}
+
+.recurring-expense-list__cell--actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 599.98px) {
+  .recurring-expense-list__header {
+    display: none;
+  }
+
+  .recurring-expense-list__row {
+    grid-template-columns: 1fr;
+    gap: tokens.$spacing-xs;
+  }
+
+  .recurring-expense-list__cell--amount {
+    text-align: left;
+  }
+
+  .recurring-expense-list__cell--actions {
+    justify-content: flex-start;
+  }
+}

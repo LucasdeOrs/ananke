@@ -1,0 +1,49 @@
+@use '../../../../styles/tokens';
+
+.dashboard-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$spacing-sm;
+}
+
+// Styled to read as a stroked button without depending on MatButtonModule
+// — see dashboard-page.component.ts for why (RouterLink + Material's
+// button directive on the same lazy-loaded element pulls ~20kB into the
+// eager bundle; plain anchors + tokens avoid that at no visual cost).
+.dashboard-page__action {
+  display: inline-flex;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  padding: tokens.$spacing-xs tokens.$spacing-md;
+  border: 1px solid var(--app-border);
+  border-radius: tokens.$radius-md;
+  color: var(--app-text);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color tokens.$transition-fast tokens.$ease-standard;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--app-surface);
+  }
+
+  mat-icon {
+    font-size: 1.125rem;
+    height: 1.125rem;
+    width: 1.125rem;
+  }
+}
+
+.dashboard-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: tokens.$spacing-lg;
+  margin-top: tokens.$spacing-lg;
+}
+
+@media (max-width: 599.98px) {
+  .dashboard-page__grid {
+    grid-template-columns: 1fr;
+  }
+}

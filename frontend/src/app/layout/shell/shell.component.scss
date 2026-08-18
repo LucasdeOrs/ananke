@@ -1,0 +1,21 @@
+@use '../../../styles/tokens';
+
+.shell-container {
+  height: 100vh;
+}
+
+.shell-sidenav {
+  width: tokens.$sidebar-width;
+}
+
+.shell-content-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-content {
+  flex: 1;
+  padding: tokens.$spacing-lg;
+  box-sizing: border-box;
+  overflow: auto;
+}

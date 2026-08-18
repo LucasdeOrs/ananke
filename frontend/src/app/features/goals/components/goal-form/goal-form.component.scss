@@ -1,0 +1,21 @@
+@use '../../../../../styles/tokens';
+
+.goal-form__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-form__field {
+  width: 100%;
+}
+
+.goal-form__context {
+  display: flex;
+  justify-content: space-between;
+  padding: tokens.$spacing-sm 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.goal-form__context-label {
+  color: var(--app-text-secondary);
+}

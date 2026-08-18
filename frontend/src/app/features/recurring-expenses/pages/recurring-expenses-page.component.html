@@ -1,0 +1,21 @@
+<app-page-container title="Recurring Expenses">
+  <div pageActions>
+    <button mat-flat-button type="button" color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      New recurring expense
+    </button>
+  </div>
+
+  <app-card class="recurring-expenses-page__list">
+    <app-recurring-expense-list
+      [recurringExpenses]="store.recurringExpenses()"
+      [loading]="store.loading()"
+      [error]="store.error()"
+      [deletingId]="store.deletingId()"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (retry)="store.refresh()"
+      (create)="openCreateDialog()"
+    />
+  </app-card>
+</app-page-container>

@@ -1,0 +1,74 @@
+@if (loading() && expenses().length === 0) {
+  <app-loading-state message="Loading expenses…" />
+} @else if (error()) {
+  <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+} @else if (expenses().length === 0) {
+  <app-empty-state
+    icon="receipt_long"
+    title="No expenses match these filters"
+    actionLabel="Clear filters"
+    (action)="clearFilters.emit()"
+  />
+} @else {
+  <div class="expense-list" role="table">
+    <div class="expense-list__header" role="row">
+      <span role="columnheader">Date</span>
+      <span role="columnheader">Description</span>
+      <span role="columnheader">Category</span>
+      <span role="columnheader" class="expense-list__amount-col">Amount</span>
+      <span role="columnheader" class="expense-list__actions-col">Actions</span>
+    </div>
+
+    @for (item of expenses(); track item.id) {
+      <div class="expense-list__row" role="row" [class.expense-list__row--deleting]="deletingId() === item.id">
+        <span class="expense-list__cell expense-list__cell--date" role="cell">
+          <span class="expense-list__cell-label">Date</span>
+          {{ item.occurredAt | date: 'dd/MM/yyyy' : 'UTC' }}
+        </span>
+        <span class="expense-list__cell expense-list__cell--description" role="cell">
+          <span class="expense-list__cell-label">Description</span>
+          <span class="expense-list__description">{{ item.description }}</span>
+          @if (item.merchant) {
+            <span class="expense-list__merchant">{{ item.merchant }}</span>
+          }
+        </span>
+        <span class="expense-list__cell" role="cell">
+          <span class="expense-list__cell-label">Category</span>
+          {{ categoriesService.nameFor(item.categoryId) }}
+        </span>
+        <span class="expense-list__cell expense-list__cell--amount" role="cell">
+          <span class="expense-list__cell-label">Amount</span>
+          {{ item.amount | money }}
+        </span>
+        <span class="expense-list__cell expense-list__cell--actions" role="cell">
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Edit expense"
+            [disabled]="deletingId() === item.id"
+            (click)="edit.emit(item)"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Delete expense"
+            [disabled]="deletingId() === item.id"
+            (click)="delete.emit(item)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (hasMore()) {
+    <div class="expense-list__load-more">
+      <button mat-stroked-button type="button" [disabled]="loading()" (click)="loadMore.emit()">
+        {{ loading() ? 'Loading…' : 'Load more' }}
+      </button>
+    </div>
+  }
+}

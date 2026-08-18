@@ -1,0 +1,54 @@
+@use '../../../../styles/tokens';
+
+.safe-to-spend-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+}
+
+.safe-to-spend-card__limit {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.safe-to-spend-card__confidence {
+  align-self: flex-start;
+  padding: 2px tokens.$spacing-sm;
+  border-radius: tokens.$radius-sm;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+
+  &--high {
+    color: var(--app-success);
+  }
+
+  &--medium {
+    color: var(--app-warning);
+  }
+
+  &--low {
+    color: var(--app-error);
+  }
+}
+
+.safe-to-spend-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+  margin: 0;
+}
+
+.safe-to-spend-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: tokens.$spacing-md;
+
+  dt {
+    color: var(--app-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+  }
+}

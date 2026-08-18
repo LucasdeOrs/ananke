@@ -1,0 +1,48 @@
+@if (loading() && goals().length === 0) {
+  <app-loading-state message="Loading goals…" />
+} @else if (error()) {
+  <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+} @else if (goals().length === 0) {
+  <app-empty-state
+    icon="flag"
+    title="No goals for this period"
+    description="No goals have been created for this period yet."
+    actionLabel="New goal"
+    (action)="create.emit()"
+  />
+} @else {
+  <div class="goal-list" role="table">
+    <div class="goal-list__header" role="row">
+      <span role="columnheader">Type</span>
+      <span role="columnheader" class="goal-list__amount-col">Target Amount</span>
+      <span role="columnheader" class="goal-list__actions-col">Actions</span>
+    </div>
+
+    @for (item of goals(); track item.id) {
+      <div class="goal-list__row" role="row" [class.goal-list__row--deleting]="deletingId() === item.id">
+        <span class="goal-list__cell" role="cell">{{ item.type }}</span>
+        <span class="goal-list__cell goal-list__cell--amount" role="cell">{{ item.targetAmount | money }}</span>
+        <span class="goal-list__cell goal-list__cell--actions" role="cell">
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Edit goal"
+            [disabled]="deletingId() === item.id"
+            (click)="edit.emit(item)"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Delete goal"
+            [disabled]="deletingId() === item.id"
+            (click)="delete.emit(item)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </span>
+      </div>
+    }
+  </div>
+}

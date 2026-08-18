@@ -1,0 +1,8 @@
+@use '../../../../styles/tokens';
+
+.chat-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+  margin-top: tokens.$spacing-lg;
+}

@@ -1,0 +1,44 @@
+@use '../../../../../styles/tokens';
+
+.recent-expenses-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-expenses-card__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: tokens.$spacing-md;
+}
+
+.recent-expenses-card__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recent-expenses-card__description {
+  font-weight: 500;
+}
+
+.recent-expenses-card__meta {
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}
+
+.recent-expenses-card__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.recent-expenses-card__date {
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}

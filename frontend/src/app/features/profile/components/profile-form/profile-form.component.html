@@ -1,0 +1,51 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="profile-form">
+  <mat-form-field appearance="outline" class="profile-form__field">
+    <mat-label>Monthly income (R$)</mat-label>
+    <input matInput type="number" step="0.01" min="0" formControlName="monthlyIncome" />
+    @if (form.get('monthlyIncome')?.hasError('required')) {
+      <mat-error>Monthly income is required.</mat-error>
+    } @else if (form.get('monthlyIncome')?.hasError('min')) {
+      <mat-error>Monthly income cannot be negative.</mat-error>
+    } @else if (form.get('monthlyIncome')?.hasError('server')) {
+      <mat-error>{{ form.get('monthlyIncome')?.getError('server') }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="profile-form__field">
+    <mat-label>Investment goal (R$)</mat-label>
+    <input matInput type="number" step="0.01" min="0" formControlName="investmentGoal" />
+    @if (form.get('investmentGoal')?.hasError('required')) {
+      <mat-error>Investment goal is required.</mat-error>
+    } @else if (form.get('investmentGoal')?.hasError('min')) {
+      <mat-error>Investment goal cannot be negative.</mat-error>
+    } @else if (form.get('investmentGoal')?.hasError('server')) {
+      <mat-error>{{ form.get('investmentGoal')?.getError('server') }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="profile-form__field">
+    <mat-label>Currency</mat-label>
+    <input matInput formControlName="currency" maxlength="10" />
+    @if (form.get('currency')?.hasError('required')) {
+      <mat-error>Currency is required.</mat-error>
+    } @else if (form.get('currency')?.hasError('server')) {
+      <mat-error>{{ form.get('currency')?.getError('server') }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="profile-form__field">
+    <mat-label>Timezone</mat-label>
+    <input matInput formControlName="timezone" maxlength="50" />
+    @if (form.get('timezone')?.hasError('required')) {
+      <mat-error>Timezone is required.</mat-error>
+    } @else if (form.get('timezone')?.hasError('server')) {
+      <mat-error>{{ form.get('timezone')?.getError('server') }}</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="profile-form__actions">
+    <button mat-flat-button type="submit" color="primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </div>
+</form>

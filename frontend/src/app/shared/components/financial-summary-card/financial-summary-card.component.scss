@@ -1,0 +1,35 @@
+@use '../../../../styles/tokens';
+
+.financial-summary-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-sm;
+  margin: 0;
+}
+
+.financial-summary-card__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: tokens.$spacing-md;
+
+  dt {
+    color: var(--app-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  &--highlight dd {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.financial-summary-card__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}

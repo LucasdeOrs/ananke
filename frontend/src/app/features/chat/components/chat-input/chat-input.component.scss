@@ -1,0 +1,41 @@
+@use '../../../../../styles/tokens';
+
+.chat-input {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+  border: 1px solid var(--app-border);
+  border-radius: tokens.$radius-md;
+  padding: tokens.$spacing-sm;
+  background-color: var(--app-surface);
+}
+
+.chat-input__textarea {
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  min-height: 2.5em;
+
+  &::placeholder {
+    color: var(--app-text-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.chat-input__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: tokens.$spacing-sm;
+}
+
+.chat-input__counter {
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}

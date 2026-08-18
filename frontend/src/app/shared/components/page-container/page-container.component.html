@@ -1,0 +1,17 @@
+<section class="page-container">
+  <header class="page-container__header">
+    <div class="page-container__heading">
+      <h1 class="page-container__title">{{ title() }}</h1>
+      @if (subtitle()) {
+        <p class="page-container__subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="page-container__actions">
+      <ng-content select="[pageActions]" />
+    </div>
+  </header>
+
+  <div class="page-container__body">
+    <ng-content />
+  </div>
+</section>

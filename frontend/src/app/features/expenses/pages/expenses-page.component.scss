@@ -1,0 +1,5 @@
+@use '../../../../styles/tokens';
+
+.expenses-page__list {
+  margin-top: tokens.$spacing-lg;
+}

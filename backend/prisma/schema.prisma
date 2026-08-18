@@ -1,0 +1,168 @@
+// Ananke — Prisma schema
+//
+// This schema is a direct mapping of docs/Database-design.md.
+// One deliberate deviation: the `conversations` table described in that
+// document is NOT created here. The approved Phase 1 decision is that
+// Conversation stays a domain concept only — short-term context lives
+// in-memory in the Conversation Service, with no persisted message
+// history and no conversation metadata table.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?  @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  financialProfile  FinancialProfile?
+  categories        Category[]
+  budgets           Budget[]
+  expenses          Expense[]
+  goals             Goal[]
+  recurringExpenses RecurringExpense[]
+
+  @@map("users")
+}
+
+model FinancialProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  monthlyIncome  Int      @map("monthly_income")
+  investmentGoal Int      @map("investment_goal")
+  currency       String   @db.VarChar(10)
+  timezone       String   @db.VarChar(50)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("financial_profiles")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String   @db.VarChar(50)
+  color     String?  @db.VarChar(20)
+  icon      String?  @db.VarChar(50)
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user              User               @relation(fields: [userId], references: [id])
+  budgets           Budget[]
+  expenses          Expense[]
+  recurringExpenses RecurringExpense[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("categories")
+}
+
+model Budget {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  categoryId    String   @map("category_id")
+  planningMonth Int      @map("planning_month") @db.SmallInt
+  planningYear  Int      @map("planning_year") @db.SmallInt
+  limitAmount   Int      @map("limit_amount")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId, planningMonth, planningYear])
+  @@index([userId])
+  @@index([planningMonth, planningYear])
+  @@map("budgets")
+}
+
+model Expense {
+  id                 String    @id @default(uuid())
+  userId             String    @map("user_id")
+  categoryId         String    @map("category_id")
+  description        String    @db.VarChar(255)
+  merchant           String?   @db.VarChar(255)
+  amount             Int
+  paymentMethod      String?   @map("payment_method") @db.VarChar(50)
+  occurredAt         DateTime  @map("occurred_at")
+  source             String?   @db.VarChar(50)
+  notes              String?
+  // Both null for a manually-entered expense. Both set only for an
+  // occurrence materialized from a RecurringExpense (Phase 3.4) — the
+  // compound unique constraint below is what makes materialization
+  // idempotent under concurrent requests (Postgres treats NULL as
+  // distinct in unique constraints, so manual expenses are never
+  // constrained by it). `onDelete: SetNull` deliberately deviates from
+  // this schema's usual `RESTRICT` — see the RecurringExpense model.
+  recurringExpenseId String?   @map("recurring_expense_id")
+  occurrenceDate     DateTime? @map("occurrence_date")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+
+  user             User              @relation(fields: [userId], references: [id])
+  category         Category          @relation(fields: [categoryId], references: [id])
+  recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+
+  @@unique([recurringExpenseId, occurrenceDate])
+  @@index([userId])
+  @@index([categoryId])
+  @@index([occurredAt])
+  @@map("expenses")
+}
+
+// Goal Management — full CRUD as of Phase 3.3 (see docs/backend-status.md).
+model Goal {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  type          String   @db.VarChar(50)
+  targetAmount  Int      @map("target_amount")
+  planningMonth Int      @map("planning_month") @db.SmallInt
+  planningYear  Int      @map("planning_year") @db.SmallInt
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("goals")
+}
+
+// Recurring Expense Management — Phase 3.4 (Phase 2 of docs/Product-roadmap.md).
+// A "template" only — no occurrence is ever generated here. Occurrences are
+// materialized on demand as real Expense rows (see
+// RecurringExpenseMaterializationService), never stored as a separate
+// virtual concept. `frequency` is a plain string, not an enum, so a future
+// value (e.g. "weekly") never requires a schema migration — this phase only
+// implements "monthly".
+model RecurringExpense {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  categoryId  String    @map("category_id")
+  description String    @db.VarChar(255)
+  merchant    String?   @db.VarChar(255)
+  amount      Int
+  frequency   String    @db.VarChar(20)
+  startDate   DateTime  @map("start_date")
+  endDate     DateTime? @map("end_date")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user     User      @relation(fields: [userId], references: [id])
+  category Category  @relation(fields: [categoryId], references: [id])
+  expenses Expense[]
+
+  @@index([userId])
+  @@index([categoryId])
+  @@map("recurring_expenses")
+}

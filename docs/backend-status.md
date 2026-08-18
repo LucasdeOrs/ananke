@@ -1,0 +1,145 @@
+# ANANKE
+
+# Backend Status
+
+**Version:** 1.3
+
+**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), and Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`)
+
+---
+
+# Purpose
+
+A single, current snapshot of what the backend actually does today, what it
+deliberately doesn't yet, and the architectural decisions a future
+contributor (or a frontend developer) needs to know before building against
+it. Complements `Product-roadmap.md` (the aspirational, phase-by-phase
+product vision) and `Capabilities-specification.md` (the full 7-capability
+design) by stating plainly which parts of those documents are live code
+today.
+
+---
+
+# Completed
+
+## Capabilities (5 of 7 designed in Capabilities-specification.md)
+
+- **Expense Management** — `POST/PUT/DELETE/GET /expenses`. Soft delete. Writes return `{expense, updatedBudget, updatedProjection}`, recalculated from the expense's own `occurredAt` period.
+- **Budget Management** — `POST/PUT/GET /budgets`. Consumption always calculated live from active expenses, never stored.
+- **Purchase Simulation** — `POST /simulations`. Never persists; `affordable` and `goalPreserved` are deliberately independent fields.
+- **Financial Planning** — `GET /planning/projection`, `GET /planning/safe-to-spend`.
+- **User Configuration** — `GET/PUT /profile` (financial profile fields only — categories/budgets/recurring-expenses configuration is out of scope).
+
+Plus two surfaces not in the original 7:
+
+**Category Management** (full CRUD as of Phase 3.2) — `GET/POST/PUT/DELETE
+/categories`. Hard delete only: blocked with `CATEGORY_IS_DEFAULT` (422) for
+any of the 9 seed-provisioned categories, and with `CATEGORY_IN_USE` (422)
+when an active (non-soft-deleted) expense or any budget still references it
+— both checked explicitly in `CategoryService` before the delete, never
+inferred from the `ON DELETE RESTRICT` foreign key failing. `color`/`icon`/
+`isDefault` exist on the `categories` table but are deliberately not
+exposed through `CategoryView` (approved Phase 3.2 decision — `isDefault`
+is used internally by the domain entity to enforce the delete rule, never
+serialized). No migration was needed — every column CRUD needed already
+existed.
+
+**Goal Management** (full CRUD as of Phase 3.3, Capability 4 of 7 in
+`Capabilities-specification.md` — not a `Product-roadmap.md`-named
+capability) — `GET/POST/PUT/DELETE /goals`, period-scoped like
+`/budgets` (`month`/`year` query, defaults to current period). CRUD only,
+deliberately: no `progress`, no `projectedCompletion`, no integration with
+`ProjectionService`/Recommendations/Expenses/Budgets (approved Phase 3.3
+scope). `type` is a free-form string (`VARCHAR(50)`), no taxonomy. Only
+`targetAmount` is updatable after creation — `type`/`planningMonth`/
+`planningYear` are immutable, same convention as `UpdateBudgetDto`. No
+uniqueness constraint (multiple goals of the same `type` in the same period
+are allowed). No migration was needed. No FK from any other table
+references `goals` — it has zero coupling with Expense/Budget/Category.
+
+**Recurring Expenses** (full CRUD + lazy materialization as of Phase 3.4 —
+the first `Product-roadmap.md` Phase 2 feature, entered by explicit product
+decision, not automatically) — `GET/POST/PUT/DELETE /recurring-expenses`
+manages the template only (`categoryId`, `description`, `amount`,
+`frequency` — only `"monthly"` supported, `startDate`, optional `merchant`/
+`endDate`); `frequency`/`startDate` are immutable after creation, same
+convention as Goal's `type`/period. Hard delete only (no `active` flag,
+approved Decision #1) — deleting a template never removes the Expense rows
+it already produced (`Expense.recurringExpenseId` uses `onDelete: SetNull`,
+a deliberate deviation from this schema's usual `ON DELETE RESTRICT`).
+Occurrences are never stored as a separate concept: `RecurringExpenseMaterializationService.ensureMaterialized(userId, month, year)`
+lazily creates real, persisted `Expense` rows (tagged `source: 'recurring'`,
+with `recurringExpenseId`/`occurrenceDate` set) the first time a period with
+an eligible occurrence is queried — no scheduler, no background job
+(approved Decision, explicitly forbidding cron/queues). Idempotent under
+concurrent requests via a DB-level `@@unique([recurringExpenseId, occurrenceDate])`
+constraint plus `createMany({ skipDuplicates: true })`, never an
+app-level `if (!exists) create()`. A soft-deleted occurrence is never
+re-materialized — the existence check spans both active and soft-deleted
+rows. Wired into all 4 read paths that aggregate Expense data for a period
+(approved Decision #2, necessary because `BudgetService`/`ProjectionService`/
+`SimulationService` all read `ExpenseRepository` aggregates directly,
+bypassing `ExpenseService`): `ExpenseService.list()` (only when both
+`month`/`year` are given — an all-time listing skips materialization),
+`BudgetService.calculateConsumption[Batch]()`, `ProjectionService.project()`,
+`SimulationService.simulate()`. Monthly-only in this phase, with
+day-of-month clamping to the target month's last valid day (no new date
+library). `ExpenseView` deliberately does not expose `recurringExpenseId`/
+`occurrenceDate`/`source` — a materialized occurrence is indistinguishable
+from a manually-entered expense through every existing API (approved Phase
+3.4 requirement).
+
+## Cross-cutting
+
+- **Recommendation Engine** — deterministic (`BUDGET_WARNING`, `BUDGET_EXCEEDED`, `GOAL_AT_RISK`, `SAFE_TO_SPEND`), surfaced via `recommendations` at the top of the response envelope on `GET /budgets`, `GET /planning/*`, `POST /simulations`. Not wired into `POST`/`PUT` on `/expenses` or `/budgets` (deliberate scoping decision).
+- **AI Conversation Layer** — `POST /chat`, Claude Sonnet 5 via a replaceable `AiProviderPort`, closed 12-action capability whitelist, bounded tool-use loop (`MAX_TOOL_ITERATIONS=3`), in-memory short-term conversation memory (no persistence).
+- **Production hardening** — CORS (explicit origin, no wildcard), request context (`AsyncLocalStorage`-backed `requestId`/`correlationId`, returned as `X-Request-Id`/`X-Correlation-Id` headers), structured per-request logging, Idempotency-Key (`POST /expenses` and `POST /simulations`, in-memory, 24h TTL), Helmet, 1mb body limit, request timeouts (15s default / 100s on `/chat`), chat rate limiting (20 req/min/IP).
+- **Contract stabilization** — standard envelope (`{success, data, recommendations, warnings}`) implemented and documented everywhere except `GET /health` (deliberate, permanent exception); consistent error-code table in `docs/observability.md`.
+
+## Quality gate (this phase)
+
+- Fresh-environment reproducibility verified end-to-end: `rm -rf node_modules` → `npm install` → migrate → seed → start → all main endpoints validated, using an isolated throwaway Postgres container (the real dev DB was never at risk).
+- 213 automated tests passing (156 unit, 57 e2e), `tsc --noEmit` clean — as of Phase 1.8. Updated in Phase 3.2 to 258 (187 unit, 71 e2e) after Category Management's full CRUD. Updated in Phase 3.3 to 297 (210 unit, 87 e2e) after Goal Management's full CRUD. Updated in Phase 3.4 to 350 (252 unit, 98 e2e) after Recurring Expenses' full CRUD + lazy materialization.
+- Seed now provisions a usable non-empty starting state (realistic income/investment goal, 3 example budgets for the current period) instead of all-zero values.
+
+---
+
+# Pending / Not implemented
+
+Explicitly out of scope for Phase 1, and each documented as such at the point a developer would first encounter it (not silent gaps):
+
+- **Financial Insights** — `/insights/*` endpoints documented as not-implemented in `API-specification.md`. Maps to `Product-roadmap.md`'s Phase 2 "Financial Reports," not a current-phase item.
+- Real authentication (JWT/OAuth2/OpenID) — single env-configured user only.
+- Multi-user support.
+- Open Finance, WhatsApp, push notifications, real investment execution.
+- Redis / any external cache or queue.
+- Persisted conversation history.
+- AI-conversation-specific observability (capability executed, prompt version, tool vs. business execution time breakdown) — `System-architecture.md`'s Observability section describes this; Phase 1.7 implemented only the HTTP-transport-layer subset (`docs/observability.md`).
+- Distributed tracing / external metrics.
+
+---
+
+# Important architectural decisions
+
+- **Layering is intact and verified**: `domain/` has zero framework imports (grep-verified), `application/` has zero direct Prisma/persistence calls, capabilities only orchestrate. One known, deliberate exception: `application/orchestrator/capability-orchestrator.ts` imports HTTP DTOs from `api/dto/` to validate AI-supplied tool parameters with the exact same rules as the HTTP layer — an intentional, unchanged coupling since the AI Conversation Layer phase, not new drift.
+- **Envelope**: `{success, data, recommendations, warnings}` everywhere; `recommendations` always top-level, never nested; `warnings` reserved for future use, currently always `[]`; `GET /health` is a deliberate, permanent exception (bare `{status}`, matching standard health-check conventions).
+- **Budget/Projection consumption is always calculated live** from active expenses — never stored, per `Domain-model.md`/`Database-design.md`.
+- **Idempotency, rate limiting, and timeouts are per-route opt-in** (`@UseInterceptors`/`@UseGuards` on specific controllers), not global guards — deliberately scoped to avoid touching endpoints that don't need them.
+- **In-memory-only state** (conversation memory, idempotency store) is an accepted Phase 1 limitation, not an oversight — no Redis, no multi-instance deployment yet, matching `Product-roadmap.md`'s "avoid building infrastructure before proving the need."
+- **`Database-design.md`'s entity diagram includes a `Conversation` entity that was never implemented as a table** — an approved Phase 1 deviation (documented in `schema.prisma`'s header comment): conversation state is a domain concept only, living in-memory in the Conversation Service.
+- **Timeout doesn't cancel in-flight work** — RxJS's `timeout()` stops listening but doesn't abort the underlying Prisma/Anthropic call; a timed-out write may still complete in the background. Documented limitation in `docs/observability.md`, interacts subtly with Idempotency-Key on retries.
+- **`backend/tsconfig.json` now sets `"types": ["node", "jest"]`** — found and fixed in Phase 3.2 (pre-existing since the frontend's Karma/Jasmine devDependencies were added around Phase 2.0/2.1, undetected until now because no phase between 2.0 and 3.1 touched or ran the backend test suite). Without this, TypeScript's automatic `@types/*` inclusion pulled in the npm workspace's root-hoisted `@types/jasmine` alongside `@types/jest`, and — non-deterministically, worse with a cold ts-jest cache — Jest-only matchers (`.rejects`, `.toMatchObject`, `.toHaveLength`, `.objectContaining`, `it.each`) failed to resolve on a large, seemingly arbitrary subset of spec files. Confirmed unrelated to any Category code (it reproduced on files with zero Category involvement, e.g. `logging.interceptor.spec.ts`). The one-line fix restricts global ambient type inclusion to exactly the two packages the backend actually uses.
+
+---
+
+# Suggested next phases
+
+In rough priority order, none started:
+
+1. ~~Frontend (Angular)~~ — done, Phases 2.0–3.3.
+2. ~~Category Management (create/update/delete)~~ — done, Phase 3.2.
+3. ~~Goal Management~~ — done, Phase 3.3.
+4. ~~Recurring Expenses~~ — done, Phase 3.4 (`Product-roadmap.md` Phase 2).
+5. **Financial Insights** ("Financial Reports" in `Product-roadmap.md`'s Phase 2), **Automatic Notifications**, **Better Categorization**, or **Improved Conversations** — the remaining Phase 2 features, unordered in the roadmap itself. Each still requires an explicit product decision on which one is next, not an automatic pick.
+6. **AI-conversation-specific observability** — capability/tool/business execution time, prompt version tracking, per `System-architecture.md`'s full Observability vision.
+7. **Real authentication** — only once there's an actual reason to move beyond the single-user model (per `Product-roadmap.md`'s "avoid building infrastructure before proving the need").

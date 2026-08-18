@@ -1,0 +1,16 @@
+@if (recommendations().length) {
+  <ul class="recommendation-list">
+    @for (rec of recommendations(); track trackByRecommendation($index, rec)) {
+      <li class="recommendation-list__item recommendation-list__item--{{ rec.severity }}">
+        <mat-icon class="recommendation-list__icon">{{ iconFor(rec.severity) }}</mat-icon>
+        <div class="recommendation-list__body">
+          <span class="recommendation-list__title">{{ rec.title }}</span>
+          <span class="recommendation-list__description">{{ rec.description }}</span>
+          @if (rec.suggestedAction) {
+            <span class="recommendation-list__action">{{ rec.suggestedAction }}</span>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

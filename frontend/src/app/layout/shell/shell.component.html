@@ -1,0 +1,12 @@
+<mat-sidenav-container class="shell-container">
+  <mat-sidenav #drawer class="shell-sidenav" [mode]="isHandset() ? 'over' : 'side'" [opened]="!isHandset()">
+    <app-sidebar (linkActivated)="isHandset() && drawer.close()" />
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell-content-wrapper">
+    <app-header [showMenuButton]="isHandset()" (menuToggle)="drawer.toggle()" />
+    <main class="shell-content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

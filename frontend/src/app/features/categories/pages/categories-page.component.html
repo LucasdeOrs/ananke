@@ -1,0 +1,21 @@
+<app-page-container title="Categories">
+  <div pageActions>
+    <button mat-flat-button type="button" color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      New category
+    </button>
+  </div>
+
+  <app-card class="categories-page__list">
+    <app-category-list
+      [categories]="store.categories()"
+      [loading]="store.loading()"
+      [error]="store.error()"
+      [deletingId]="store.deletingId()"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (retry)="store.load()"
+      (create)="openCreateDialog()"
+    />
+  </app-card>
+</app-page-container>

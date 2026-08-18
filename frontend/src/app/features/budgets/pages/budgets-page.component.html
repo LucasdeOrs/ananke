@@ -1,0 +1,47 @@
+<app-page-container title="Budgets">
+  <div pageActions>
+    <button mat-flat-button type="button" color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      New budget
+    </button>
+  </div>
+
+  <mat-form-field appearance="outline" class="budgets-page__period">
+    <mat-label>Period</mat-label>
+    <input matInput type="month" [value]="periodInputValue()" (change)="onPeriodChange($any($event.target).value)" />
+  </mat-form-field>
+
+  <app-card class="budgets-page__summary" title="Summary">
+    <div class="budgets-page__summary-figures">
+      <div>
+        <span class="budgets-page__summary-label">Total budgeted</span>
+        <span class="budgets-page__summary-value">{{ store.totalBudget() | money }}</span>
+      </div>
+      <div>
+        <span class="budgets-page__summary-label">Remaining</span>
+        <span class="budgets-page__summary-value">{{ store.remainingBudget() | money }}</span>
+      </div>
+      <div>
+        <span class="budgets-page__summary-label">Utilization</span>
+        <span class="budgets-page__summary-value">{{ store.utilization() }}%</span>
+      </div>
+    </div>
+  </app-card>
+
+  @if (store.recommendations().length) {
+    <app-card class="budgets-page__recommendations" title="Recommendations">
+      <app-recommendation-list [recommendations]="store.recommendations()" />
+    </app-card>
+  }
+
+  <app-card class="budgets-page__list">
+    <app-budget-list
+      [budgets]="store.budgets()"
+      [loading]="store.loading()"
+      [error]="store.error()"
+      (edit)="onEdit($event)"
+      (retry)="store.refresh()"
+      (create)="openCreateDialog()"
+    />
+  </app-card>
+</app-page-container>

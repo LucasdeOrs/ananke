@@ -1,0 +1,38 @@
+@use '../../../../styles/tokens';
+
+.budgets-page__period {
+  width: 220px;
+  max-width: 100%;
+}
+
+.budgets-page__summary {
+  margin-top: tokens.$spacing-lg;
+}
+
+.budgets-page__summary-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$spacing-xl;
+}
+
+.budgets-page__summary-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}
+
+.budgets-page__summary-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.budgets-page__list {
+  margin-top: tokens.$spacing-lg;
+}
+
+@media (max-width: 599.98px) {
+  .budgets-page__period {
+    width: 100%;
+  }
+}

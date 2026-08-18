@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>{{ isEditMode ? 'Edit goal' : 'New goal' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="goal-form__content">
+    @if (isEditMode) {
+      <div class="goal-form__context">
+        <span class="goal-form__context-label">Type</span>
+        <span>{{ form.controls.type.value }}</span>
+      </div>
+      <div class="goal-form__context">
+        <span class="goal-form__context-label">Period</span>
+        <span>{{ form.controls.planningMonth.value }}/{{ form.controls.planningYear.value }}</span>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline" class="goal-form__field">
+        <mat-label>Type</mat-label>
+        <input matInput formControlName="type" maxlength="50" />
+        @if (form.get('type')?.hasError('required')) {
+          <mat-error>Type is required.</mat-error>
+        } @else if (form.get('type')?.hasError('maxlength')) {
+          <mat-error>Type must be at most 50 characters.</mat-error>
+        } @else if (form.get('type')?.hasError('server')) {
+          <mat-error>{{ form.get('type')?.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="goal-form__field">
+        <mat-label>Period</mat-label>
+        <input matInput type="month" [value]="initialPeriodValue" (change)="onPeriodChange($any($event.target).value)" />
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="goal-form__field">
+      <mat-label>Target amount (R$)</mat-label>
+      <input matInput type="number" step="0.01" min="0.01" formControlName="targetAmount" />
+      @if (form.get('targetAmount')?.hasError('required')) {
+        <mat-error>Target amount is required.</mat-error>
+      } @else if (form.get('targetAmount')?.hasError('min')) {
+        <mat-error>Target amount must be greater than zero.</mat-error>
+      } @else if (form.get('targetAmount')?.hasError('server')) {
+        <mat-error>{{ form.get('targetAmount')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [disabled]="saving()" (click)="cancel()">Cancel</button>
+    <button mat-flat-button type="submit" color="primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEditMode ? 'Save changes' : 'Create goal' }}
+    </button>
+  </mat-dialog-actions>
+</form>

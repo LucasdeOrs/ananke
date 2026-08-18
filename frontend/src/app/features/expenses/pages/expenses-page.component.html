@@ -1,0 +1,25 @@
+<app-page-container title="Expenses">
+  <div pageActions>
+    <button mat-flat-button type="button" color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      New expense
+    </button>
+  </div>
+
+  <app-expense-filters [value]="filterValue()" (filterChange)="onFilterChange($event)" />
+
+  <app-card class="expenses-page__list">
+    <app-expense-list
+      [expenses]="store.expenses()"
+      [loading]="store.loading()"
+      [error]="store.error()"
+      [hasMore]="store.hasMore()"
+      [deletingId]="store.deletingId()"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (retry)="store.refresh()"
+      (loadMore)="store.loadMore()"
+      (clearFilters)="onFilterChange({})"
+    />
+  </app-card>
+</app-page-container>

@@ -1,0 +1,113 @@
+<div class="simulation-result">
+  <div class="simulation-result__verdicts">
+    <div
+      class="simulation-result__verdict"
+      [class.simulation-result__verdict--positive]="result().affordable"
+      [class.simulation-result__verdict--negative]="!result().affordable"
+    >
+      <mat-icon>{{ result().affordable ? 'check_circle' : 'cancel' }}</mat-icon>
+      <span>{{ result().affordable ? 'Affordable' : 'Not affordable' }}</span>
+    </div>
+    <div
+      class="simulation-result__verdict"
+      [class.simulation-result__verdict--positive]="result().projectedGoals.goalPreserved"
+      [class.simulation-result__verdict--negative]="!result().projectedGoals.goalPreserved"
+    >
+      <mat-icon>{{ result().projectedGoals.goalPreserved ? 'check_circle' : 'cancel' }}</mat-icon>
+      <span>{{ result().projectedGoals.goalPreserved ? 'Investment goal preserved' : 'Investment goal at risk' }}</span>
+    </div>
+  </div>
+
+  <dl class="simulation-result__list">
+    <div class="simulation-result__row">
+      <dt>Total Spent</dt>
+      <dd>{{ result().before.totalSpent | money }} → {{ result().after.totalSpent | money }}</dd>
+    </div>
+    <div class="simulation-result__row">
+      <dt>Remaining Balance</dt>
+      <dd>{{ result().before.remainingBalance | money }} → {{ result().after.remainingBalance | money }}</dd>
+    </div>
+    <div class="simulation-result__row">
+      <dt>Projected Investment</dt>
+      <dd>{{ result().before.projectedInvestment | money }} → {{ result().after.projectedInvestment | money }}</dd>
+    </div>
+    <div class="simulation-result__row">
+      <dt>Safe to Spend</dt>
+      <dd>{{ result().before.safeSpendingLimit | money }} → {{ result().after.safeSpendingLimit | money }}</dd>
+    </div>
+  </dl>
+
+  @if (result().projectedBudget; as budget) {
+    <div class="simulation-result__section">
+      <h3 class="simulation-result__section-title">
+        Budget Impact
+        @if (budget.willExceed) {
+          <span class="simulation-result__will-exceed">Will exceed limit</span>
+        }
+      </h3>
+
+      <mat-progress-bar
+        [value]="budget.utilizationAfter"
+        [color]="budget.statusAfter === 'exceeded' ? 'warn' : 'primary'"
+      />
+
+      <dl class="simulation-result__list">
+        <div class="simulation-result__row">
+          <dt>Consumed</dt>
+          <dd>{{ budget.consumedBefore | money }} → {{ budget.consumedAfter | money }} of {{ budget.limitAmount | money }}</dd>
+        </div>
+        <div class="simulation-result__row">
+          <dt>Remaining</dt>
+          <dd>{{ budget.remainingBefore | money }} → {{ budget.remainingAfter | money }}</dd>
+        </div>
+        <div class="simulation-result__row">
+          <dt>Status</dt>
+          <dd>{{ budget.statusBefore }} → {{ budget.statusAfter }}</dd>
+        </div>
+      </dl>
+    </div>
+  }
+
+  <div class="simulation-result__section">
+    <h3 class="simulation-result__section-title">Goal Impact</h3>
+    <dl class="simulation-result__list">
+      <div class="simulation-result__row">
+        <dt>Investment Target</dt>
+        <dd>{{ result().projectedGoals.investmentTarget | money }}</dd>
+      </div>
+      <div class="simulation-result__row">
+        <dt>Projected Investment</dt>
+        <dd>
+          {{ result().projectedGoals.projectedInvestmentBefore | money }} →
+          {{ result().projectedGoals.projectedInvestmentAfter | money }}
+        </dd>
+      </div>
+      @if (result().projectedGoals.goalShortfall > 0) {
+        <div class="simulation-result__row">
+          <dt>Shortfall</dt>
+          <dd>{{ result().projectedGoals.goalShortfall | money }}</dd>
+        </div>
+      }
+    </dl>
+  </div>
+
+  <div class="simulation-result__section">
+    <h3 class="simulation-result__section-title">Financial Impact</h3>
+    <dl class="simulation-result__list">
+      <div class="simulation-result__row">
+        <dt>Balance Change</dt>
+        <dd>{{ result().financialImpact.balanceChange | money }}</dd>
+      </div>
+      <div class="simulation-result__row">
+        <dt>Investment Change</dt>
+        <dd>{{ result().financialImpact.investmentChange | money }}</dd>
+      </div>
+      @if (result().financialImpact.budgetUtilizationChange !== null) {
+        <div class="simulation-result__row">
+          <dt>Budget Utilization Change</dt>
+          <dd>{{ result().financialImpact.budgetUtilizationChange }}%</dd>
+        </div>
+      }
+    </dl>
+  </div>
+</div>

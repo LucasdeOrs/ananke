@@ -1,0 +1,29 @@
+<app-card class="recent-expenses-card" title="Recent Expenses">
+  @if (loading()) {
+    <app-loading-state message="Loading recent expenses…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else if (data().length === 0) {
+    <app-empty-state icon="receipt_long" title="Nenhuma despesa registrada ainda." />
+  } @else {
+    <ul class="recent-expenses-card__list">
+      @for (expense of data(); track expense.id) {
+        <li class="recent-expenses-card__item">
+          <div class="recent-expenses-card__main">
+            <span class="recent-expenses-card__description">{{ expense.description }}</span>
+            <span class="recent-expenses-card__meta">
+              {{ categoriesService.nameFor(expense.categoryId) }}
+              @if (expense.merchant) {
+                · {{ expense.merchant }}
+              }
+            </span>
+          </div>
+          <div class="recent-expenses-card__aside">
+            <span class="recent-expenses-card__amount">{{ expense.amount | money }}</span>
+            <span class="recent-expenses-card__date">{{ expense.occurredAt | date: 'dd/MM/yyyy' : 'UTC' }}</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</app-card>

@@ -1,0 +1,45 @@
+// Ananke — layout design tokens
+//
+// Only what Angular Material genuinely does not provide. Verified
+// empirically against this project's compiled CSS (Phase 2.1 audit)
+// before adding anything here:
+//
+// - Elevation is NOT duplicated in this file — Material already emits a
+//   full, theme-invariant elevation shadow system as real CSS custom
+//   properties: --mat-app-elevation-shadow-level-0 through -24. Use those
+//   directly, e.g. `box-shadow: var(--mat-app-elevation-shadow-level-2);`.
+// - `--mat-sys-corner-*` / `--mat-sys-motion-*` do not exist in this
+//   Material version's API (`mat.define-theme()` +
+//   `all-component-themes()`/`all-component-colors()` — that naming only
+//   exists with the newer, unified `mat.theme()` mixin this project
+//   doesn't use). Radius and transitions below are therefore this
+//   project's own values, not Material aliases — layout utility, not a
+//   parallel design system.
+// - Semantic colors (--app-background, --app-surface, --app-error, etc.)
+//   live in theme.scss, not here — they need the light/dark theme objects
+//   to resolve correctly, which is theme.scss's job.
+
+// Spacing scale — Material has no equivalent (it defines component density,
+// not a layout spacing scale).
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+
+// Border radius.
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 16px;
+
+// Transitions. $ease-standard is M3's standard easing curve (the one
+// value here that *is* a documented Material Design 3 spec constant, even
+// though Material doesn't expose it as Sass/CSS in this version).
+$transition-fast: 100ms;
+$transition-base: 200ms;
+$transition-slow: 300ms;
+$ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+// App shell layout dimensions — not a Material concept at all.
+$header-height: 64px;
+$sidebar-width: 240px;

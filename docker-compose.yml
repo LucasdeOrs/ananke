@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ananke-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ananke
+      POSTGRES_PASSWORD: ananke
+      POSTGRES_DB: ananke
+    ports:
+      - "5433:5432"
+    volumes:
+      - ananke-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  ananke-postgres-data:

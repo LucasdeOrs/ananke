@@ -1,0 +1,27 @@
+<div class="chat-input">
+  <textarea
+    class="chat-input__textarea"
+    rows="2"
+    [attr.maxlength]="maxLength"
+    [disabled]="disabled()"
+    [value]="text()"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+    placeholder="Type a message… (Enter to send, Shift+Enter for a new line)"
+    aria-label="Message"
+  ></textarea>
+
+  <div class="chat-input__footer">
+    <span class="chat-input__counter">{{ text().length }}/{{ maxLength }}</span>
+    <button
+      mat-icon-button
+      type="button"
+      color="primary"
+      aria-label="Send message"
+      [disabled]="disabled() || !text().trim()"
+      (click)="submit()"
+    >
+      <mat-icon>send</mat-icon>
+    </button>
+  </div>
+</div>

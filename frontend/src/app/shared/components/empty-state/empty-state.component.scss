@@ -1,0 +1,28 @@
+@use '../../../../styles/tokens';
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: tokens.$spacing-sm;
+  padding: tokens.$spacing-xl;
+  color: var(--app-text-secondary);
+}
+
+.empty-state__icon {
+  font-size: 48px;
+  height: 48px;
+  width: 48px;
+  opacity: 0.6;
+}
+
+.empty-state__title {
+  margin: 0;
+  color: var(--app-text);
+}
+
+.empty-state__description {
+  margin: 0;
+  max-width: 36ch;
+}

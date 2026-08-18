@@ -1,0 +1,18 @@
+<app-page-container title="Chat">
+  <div pageActions>
+    <button mat-stroked-button type="button" (click)="onClear()">
+      <mat-icon>delete_sweep</mat-icon>
+      Clear conversation
+    </button>
+  </div>
+
+  <div class="chat-page__body">
+    <app-chat-message-list
+      [messages]="store.messages()"
+      [sending]="store.sending()"
+      [error]="store.error()"
+      (retry)="onRetry()"
+    />
+    <app-chat-input [disabled]="store.sending()" (send)="onSend($event)" />
+  </div>
+</app-page-container>

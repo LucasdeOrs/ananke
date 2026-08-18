@@ -1,0 +1,60 @@
+@if (loading() && recurringExpenses().length === 0) {
+  <app-loading-state message="Loading recurring expenses…" />
+} @else if (error()) {
+  <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+} @else if (recurringExpenses().length === 0) {
+  <app-empty-state
+    icon="autorenew"
+    title="No recurring expenses"
+    description="No recurring expenses have been created yet."
+    actionLabel="New recurring expense"
+    (action)="create.emit()"
+  />
+} @else {
+  <div class="recurring-expense-list" role="table">
+    <div class="recurring-expense-list__header" role="row">
+      <span role="columnheader">Description</span>
+      <span role="columnheader" class="recurring-expense-list__amount-col">Amount</span>
+      <span role="columnheader" class="recurring-expense-list__date-col">Start date</span>
+      <span role="columnheader" class="recurring-expense-list__date-col">End date</span>
+      <span role="columnheader" class="recurring-expense-list__actions-col">Actions</span>
+    </div>
+
+    @for (item of recurringExpenses(); track item.id) {
+      <div
+        class="recurring-expense-list__row"
+        role="row"
+        [class.recurring-expense-list__row--deleting]="deletingId() === item.id"
+      >
+        <span class="recurring-expense-list__cell" role="cell">{{ item.description }}</span>
+        <span class="recurring-expense-list__cell recurring-expense-list__cell--amount" role="cell">{{
+          item.amount | money
+        }}</span>
+        <span class="recurring-expense-list__cell" role="cell">{{ item.startDate | slice: 0 : 10 }}</span>
+        <span class="recurring-expense-list__cell" role="cell">{{
+          item.endDate ? (item.endDate | slice: 0 : 10) : '—'
+        }}</span>
+        <span class="recurring-expense-list__cell recurring-expense-list__cell--actions" role="cell">
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Edit recurring expense"
+            [disabled]="deletingId() === item.id"
+            (click)="edit.emit(item)"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Delete recurring expense"
+            [disabled]="deletingId() === item.id"
+            (click)="delete.emit(item)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </span>
+      </div>
+    }
+  </div>
+}

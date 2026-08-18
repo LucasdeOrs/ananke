@@ -1,0 +1,45 @@
+@if (loading() && categories().length === 0) {
+  <app-loading-state message="Loading categories…" />
+} @else if (error()) {
+  <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+} @else if (categories().length === 0) {
+  <app-empty-state
+    icon="category"
+    title="No categories yet"
+    actionLabel="New category"
+    (action)="create.emit()"
+  />
+} @else {
+  <div class="category-list" role="table">
+    <div class="category-list__header" role="row">
+      <span role="columnheader">Name</span>
+      <span role="columnheader" class="category-list__actions-col">Actions</span>
+    </div>
+
+    @for (item of categories(); track item.id) {
+      <div class="category-list__row" role="row" [class.category-list__row--deleting]="deletingId() === item.id">
+        <span class="category-list__cell" role="cell">{{ item.name }}</span>
+        <span class="category-list__cell category-list__cell--actions" role="cell">
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Edit category"
+            [disabled]="deletingId() === item.id"
+            (click)="edit.emit(item)"
+          >
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button
+            mat-icon-button
+            type="button"
+            aria-label="Delete category"
+            [disabled]="deletingId() === item.id"
+            (click)="delete.emit(item)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </span>
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,27 @@
+<app-page-container title="Planning">
+  <mat-form-field appearance="outline" class="planning-page__period">
+    <mat-label>Period</mat-label>
+    <input matInput type="month" [value]="periodInputValue()" (change)="onPeriodChange($any($event.target).value)" />
+  </mat-form-field>
+
+  @if (store.recommendations().length) {
+    <app-card title="Recommendations" class="planning-page__recommendations">
+      <app-recommendation-list [recommendations]="store.recommendations()" />
+    </app-card>
+  }
+
+  <div class="planning-page__grid">
+    <app-financial-summary-card
+      [data]="store.projection()"
+      [loading]="store.projectionLoading()"
+      [error]="store.projectionError()"
+      (retry)="store.retryProjection()"
+    />
+    <app-safe-to-spend-card
+      [data]="store.safeToSpend()"
+      [loading]="store.safeToSpendLoading()"
+      [error]="store.safeToSpendError()"
+      (retry)="store.retrySafeToSpend()"
+    />
+  </div>
+</app-page-container>

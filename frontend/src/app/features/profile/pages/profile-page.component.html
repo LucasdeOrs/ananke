@@ -1,0 +1,16 @@
+<app-page-container title="Profile">
+  @if (store.loading() && !store.profile()) {
+    <app-loading-state message="Loading profile…" />
+  } @else if (store.error()) {
+    <app-error-state [message]="store.error()!" [retryable]="true" (retry)="store.load()" />
+  } @else if (store.profile()) {
+    <app-card title="Financial Profile">
+      <app-profile-form
+        [profile]="store.profile()"
+        [saving]="store.saving()"
+        [saveError]="store.saveError()"
+        (save)="onSave($event)"
+      />
+    </app-card>
+  }
+</app-page-container>

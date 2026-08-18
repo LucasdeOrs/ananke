@@ -1,0 +1,15 @@
+@use '../../../../styles/tokens';
+
+.simulations-page__form-card {
+  margin-bottom: tokens.$spacing-lg;
+}
+
+.simulations-page__result-card {
+  margin-top: tokens.$spacing-lg;
+}
+
+.simulations-page__reset {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: tokens.$spacing-lg;
+}

@@ -1,0 +1,41 @@
+@use '../../../../../styles/tokens';
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.category-list__header {
+  display: grid;
+  grid-template-columns: 1fr 88px;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  color: var(--app-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.category-list__actions-col {
+  text-align: right;
+}
+
+.category-list__row {
+  display: grid;
+  grid-template-columns: 1fr 88px;
+  align-items: center;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  border-bottom: 1px solid var(--app-border);
+  transition: opacity tokens.$transition-fast tokens.$ease-standard;
+
+  &--deleting {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.category-list__cell--actions {
+  display: flex;
+  justify-content: flex-end;
+}

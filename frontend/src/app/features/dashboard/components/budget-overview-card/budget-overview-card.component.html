@@ -1,0 +1,39 @@
+<app-card class="budget-overview-card" title="Budget Overview">
+  @if (loading()) {
+    <app-loading-state message="Loading budgets…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else {
+    @if (data(); as budgetList) {
+      @if (budgetList.budgets.length === 0) {
+        <app-empty-state icon="pie_chart" title="Nenhum orçamento configurado ainda." />
+      } @else {
+        <ul class="budget-overview-card__list">
+          @for (budget of budgetList.budgets; track budget.id) {
+            <li class="budget-overview-card__item">
+              <div class="budget-overview-card__header">
+                <span class="budget-overview-card__category">{{ categoriesService.nameFor(budget.categoryId) }}</span>
+                <span
+                  class="budget-overview-card__status"
+                  [class]="'budget-overview-card__status--' + budget.status"
+                >
+                  {{ budget.status === 'exceeded' ? 'Exceeded' : 'Within limit' }}
+                </span>
+              </div>
+
+              <mat-progress-bar
+                [value]="budget.utilization"
+                [color]="budget.status === 'exceeded' ? 'warn' : 'primary'"
+              />
+
+              <div class="budget-overview-card__figures">
+                <span>{{ budget.consumedAmount | money }} of {{ budget.limitAmount | money }}</span>
+                <span>{{ budget.remainingAmount | money }} left · {{ budget.utilization }}%</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</app-card>

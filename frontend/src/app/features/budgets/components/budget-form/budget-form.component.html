@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>{{ isEditMode ? 'Edit budget' : 'New budget' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="budget-form__content">
+    @if (isEditMode) {
+      <div class="budget-form__context">
+        <span class="budget-form__context-label">Category</span>
+        <span>{{ categoriesService.nameFor(form.controls.categoryId.value) }}</span>
+      </div>
+      <div class="budget-form__context">
+        <span class="budget-form__context-label">Period</span>
+        <span>{{ form.controls.planningMonth.value }}/{{ form.controls.planningYear.value }}</span>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline" class="budget-form__field">
+        <mat-label>Category</mat-label>
+        <select matNativeControl formControlName="categoryId">
+          <option value="" disabled>Select a category</option>
+          @for (category of categoriesService.categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        @if (form.get('categoryId')?.hasError('required')) {
+          <mat-error>Category is required.</mat-error>
+        } @else if (form.get('categoryId')?.hasError('server')) {
+          <mat-error>{{ form.get('categoryId')?.getError('server') }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="budget-form__field">
+        <mat-label>Period</mat-label>
+        <input matInput type="month" [value]="initialPeriodValue" (change)="onPeriodChange($any($event.target).value)" />
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="budget-form__field">
+      <mat-label>Limit (R$)</mat-label>
+      <input matInput type="number" step="0.01" min="0.01" formControlName="limitAmount" />
+      @if (form.get('limitAmount')?.hasError('required')) {
+        <mat-error>Limit is required.</mat-error>
+      } @else if (form.get('limitAmount')?.hasError('min')) {
+        <mat-error>Limit must be greater than zero.</mat-error>
+      } @else if (form.get('limitAmount')?.hasError('server')) {
+        <mat-error>{{ form.get('limitAmount')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [disabled]="saving()" (click)="cancel()">Cancel</button>
+    <button mat-flat-button type="submit" color="primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEditMode ? 'Save changes' : 'Create budget' }}
+    </button>
+  </mat-dialog-actions>
+</form>

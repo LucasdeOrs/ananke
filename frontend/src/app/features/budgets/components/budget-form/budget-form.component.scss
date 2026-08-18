@@ -1,0 +1,21 @@
+@use '../../../../../styles/tokens';
+
+.budget-form__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.budget-form__field {
+  width: 100%;
+}
+
+.budget-form__context {
+  display: flex;
+  justify-content: space-between;
+  padding: tokens.$spacing-sm 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.budget-form__context-label {
+  color: var(--app-text-secondary);
+}

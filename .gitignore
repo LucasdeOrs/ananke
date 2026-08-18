@@ -1,0 +1,26 @@
+node_modules/
+dist/
+build/
+.npm-cache/
+
+# env
+.env
+.env.local
+
+# logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Prisma
+backend/prisma/migrations/dev.db
+
+# Angular
+frontend/.angular/

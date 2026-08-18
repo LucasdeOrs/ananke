@@ -1,0 +1,14 @@
+.simulation-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.simulation-form__field {
+  width: 100%;
+  max-width: 360px;
+}
+
+.simulation-form__actions {
+  display: flex;
+  justify-content: flex-start;
+}

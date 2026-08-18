@@ -1,0 +1,51 @@
+@use '../../../../../styles/tokens';
+
+.budget-list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-lg;
+}
+
+.budget-list__row {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+}
+
+.budget-list__header {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+  font-weight: 500;
+}
+
+.budget-list__category {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.budget-list__status {
+  font-size: 0.75rem;
+
+  &--within_limit {
+    color: var(--app-success);
+  }
+
+  &--exceeded {
+    color: var(--app-error);
+  }
+}
+
+.budget-list__figures {
+  display: flex;
+  justify-content: space-between;
+  gap: tokens.$spacing-sm;
+  font-size: 0.8125rem;
+  color: var(--app-text-secondary);
+}
+
+@media (max-width: 599.98px) {
+  .budget-list__header {
+    flex-wrap: wrap;
+  }
+}

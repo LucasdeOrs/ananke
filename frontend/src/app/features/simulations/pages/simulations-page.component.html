@@ -1,0 +1,19 @@
+<app-page-container title="Purchase Simulation">
+  <app-card title="Simulate a Purchase" class="simulations-page__form-card">
+    <app-simulation-form [loading]="store.loading()" [error]="store.error()" (simulate)="onSimulate($event)" />
+  </app-card>
+
+  @if (store.loading()) {
+    <app-loading-state message="Simulating…" />
+  } @else {
+    @if (store.result(); as result) {
+      <app-card title="Result" class="simulations-page__result-card">
+        <app-simulation-result [result]="result" />
+        <app-recommendation-list [recommendations]="store.recommendations()" />
+        <div class="simulations-page__reset">
+          <button mat-stroked-button type="button" (click)="onReset()">New simulation</button>
+        </div>
+      </app-card>
+    }
+  }
+</app-page-container>

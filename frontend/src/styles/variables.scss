@@ -1,0 +1,20 @@
+// Ananke — design tokens
+//
+// Single source of truth for the palettes/typography config feeding
+// theme.scss. Keeping the raw choices here (instead of inline in
+// theme.scss) means a future design pass only touches this file, not the
+// mixin plumbing. Foundation only — no final visual design yet.
+
+@use '@angular/material' as mat;
+
+// Material 3 system palettes. Azure/blue chosen as a neutral placeholder —
+// not a final brand decision.
+$ananke-primary-palette: mat.$azure-palette;
+$ananke-tertiary-palette: mat.$blue-palette;
+
+$ananke-typography-config: (
+  brand-family: 'Roboto, "Helvetica Neue", sans-serif',
+  plain-family: 'Roboto, "Helvetica Neue", sans-serif',
+);
+
+$ananke-density-scale: 0;

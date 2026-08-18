@@ -1,0 +1,17 @@
+@use '../../../../styles/tokens';
+
+.planning-page__period {
+  max-width: 220px;
+}
+
+.planning-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: tokens.$spacing-lg;
+}
+
+@media (max-width: 599.98px) {
+  .planning-page__grid {
+    grid-template-columns: 1fr;
+  }
+}

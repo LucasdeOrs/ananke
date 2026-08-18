@@ -1,0 +1,85 @@
+<h2 mat-dialog-title>{{ isEditMode ? 'Edit recurring expense' : 'New recurring expense' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="recurring-expense-form__content">
+    <mat-form-field appearance="outline" class="recurring-expense-form__field">
+      <mat-label>Description</mat-label>
+      <input matInput formControlName="description" maxlength="255" />
+      @if (form.get('description')?.hasError('required')) {
+        <mat-error>Description is required.</mat-error>
+      } @else if (form.get('description')?.hasError('server')) {
+        <mat-error>{{ form.get('description')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="recurring-expense-form__field">
+      <mat-label>Amount (R$)</mat-label>
+      <input matInput type="number" step="0.01" min="0.01" formControlName="amount" />
+      @if (form.get('amount')?.hasError('required')) {
+        <mat-error>Amount is required.</mat-error>
+      } @else if (form.get('amount')?.hasError('min')) {
+        <mat-error>Amount must be greater than zero.</mat-error>
+      } @else if (form.get('amount')?.hasError('server')) {
+        <mat-error>{{ form.get('amount')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="recurring-expense-form__field">
+      <mat-label>Category</mat-label>
+      <select matNativeControl formControlName="categoryId">
+        <option value="" disabled>Select a category</option>
+        @for (category of categoriesService.categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      @if (categoriesService.loading()) {
+        <mat-hint>Loading categories…</mat-hint>
+      }
+      @if (form.get('categoryId')?.hasError('required')) {
+        <mat-error>Category is required.</mat-error>
+      } @else if (form.get('categoryId')?.hasError('server')) {
+        <mat-error>{{ form.get('categoryId')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="recurring-expense-form__context">
+      <span class="recurring-expense-form__context-label">Frequency</span>
+      <span>Monthly</span>
+    </div>
+
+    @if (isEditMode) {
+      <div class="recurring-expense-form__context">
+        <span class="recurring-expense-form__context-label">Start date</span>
+        <span>{{ startDateValue }}</span>
+      </div>
+    } @else {
+      <mat-form-field appearance="outline" class="recurring-expense-form__field">
+        <mat-label>Start date</mat-label>
+        <input matInput type="date" formControlName="startDate" />
+        @if (form.get('startDate')?.hasError('required')) {
+          <mat-error>Start date is required.</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="recurring-expense-form__field">
+      <mat-label>End date (optional)</mat-label>
+      <input matInput type="date" formControlName="endDate" />
+      @if (form.get('endDate')?.hasError('server')) {
+        <mat-error>{{ form.get('endDate')?.getError('server') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="recurring-expense-form__field">
+      <mat-label>Merchant (optional)</mat-label>
+      <input matInput formControlName="merchant" maxlength="255" />
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [disabled]="saving()" (click)="cancel()">Cancel</button>
+    <button mat-flat-button type="submit" color="primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEditMode ? 'Save changes' : 'Create recurring expense' }}
+    </button>
+  </mat-dialog-actions>
+</form>

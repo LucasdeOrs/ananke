@@ -1,0 +1,44 @@
+@use '../../../../../styles/tokens';
+
+.budget-overview-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-md;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-overview-card__item {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+}
+
+.budget-overview-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: tokens.$spacing-sm;
+  font-weight: 500;
+}
+
+.budget-overview-card__status {
+  font-size: 0.75rem;
+
+  &--within_limit {
+    color: var(--app-success);
+  }
+
+  &--exceeded {
+    color: var(--app-error);
+  }
+}
+
+.budget-overview-card__figures {
+  display: flex;
+  justify-content: space-between;
+  gap: tokens.$spacing-sm;
+  font-size: 0.8125rem;
+  color: var(--app-text-secondary);
+}

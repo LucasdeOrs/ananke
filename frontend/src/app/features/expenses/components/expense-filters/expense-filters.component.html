@@ -1,0 +1,31 @@
+<div class="expense-filters">
+  <mat-form-field appearance="outline" class="expense-filters__field">
+    <mat-label>Category</mat-label>
+    <select matNativeControl [value]="value().categoryId ?? ''" (change)="onCategoryChange($any($event.target).value || null)">
+      <option value="">All categories</option>
+      @for (category of categoriesService.categories(); track category.id) {
+        <option [value]="category.id">{{ category.name }}</option>
+      }
+    </select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="expense-filters__field">
+    <mat-label>Period</mat-label>
+    <input
+      matInput
+      type="month"
+      [value]="periodInputValue()"
+      (change)="onPeriodChange($any($event.target).value)"
+    />
+  </mat-form-field>
+
+  <button
+    class="expense-filters__clear"
+    type="button"
+    mat-stroked-button
+    (click)="clear()"
+  >
+    <mat-icon>filter_alt_off</mat-icon>
+    Clear filters
+  </button>
+</div>

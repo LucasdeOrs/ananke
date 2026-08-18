@@ -1,0 +1,26 @@
+<app-page-container title="Goals">
+  <div pageActions>
+    <button mat-flat-button type="button" color="primary" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      New goal
+    </button>
+  </div>
+
+  <mat-form-field appearance="outline" class="goals-page__period">
+    <mat-label>Period</mat-label>
+    <input matInput type="month" [value]="periodInputValue()" (change)="onPeriodChange($any($event.target).value)" />
+  </mat-form-field>
+
+  <app-card class="goals-page__list">
+    <app-goal-list
+      [goals]="store.goals()"
+      [loading]="store.loading()"
+      [error]="store.error()"
+      [deletingId]="store.deletingId()"
+      (edit)="onEdit($event)"
+      (delete)="onDelete($event)"
+      (retry)="store.refresh()"
+      (create)="openCreateDialog()"
+    />
+  </app-card>
+</app-page-container>

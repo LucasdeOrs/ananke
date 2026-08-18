@@ -1,0 +1,70 @@
+@use '../../../../../styles/tokens';
+
+.simulation-result {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-lg;
+}
+
+.simulation-result__verdicts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: tokens.$spacing-md;
+}
+
+.simulation-result__verdict {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  font-weight: 500;
+
+  &--positive {
+    color: var(--app-success);
+  }
+
+  &--negative {
+    color: var(--app-error);
+  }
+}
+
+.simulation-result__section-title {
+  display: flex;
+  align-items: center;
+  gap: tokens.$spacing-sm;
+  margin: 0 0 tokens.$spacing-sm;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.simulation-result__will-exceed {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--app-error);
+}
+
+.simulation-result__list {
+  display: flex;
+  flex-direction: column;
+  gap: tokens.$spacing-xs;
+  margin: 0;
+}
+
+.simulation-result__row {
+  display: flex;
+  justify-content: space-between;
+  gap: tokens.$spacing-md;
+
+  dt {
+    color: var(--app-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.simulation-result__section {
+  padding-top: tokens.$spacing-sm;
+  border-top: 1px solid var(--app-border);
+}

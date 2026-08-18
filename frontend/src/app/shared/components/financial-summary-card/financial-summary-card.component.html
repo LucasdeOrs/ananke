@@ -1,0 +1,29 @@
+<app-card class="financial-summary-card" title="Financial Summary">
+  @if (loading()) {
+    <app-loading-state message="Loading financial summary…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else {
+    @if (data(); as summary) {
+      <dl class="financial-summary-card__list">
+        <div class="financial-summary-card__row">
+          <dt>Monthly Income</dt>
+          <dd>{{ summary.monthlyIncome | money }}</dd>
+        </div>
+        <div class="financial-summary-card__row">
+          <dt>Total Spent</dt>
+          <dd>{{ summary.totalSpent | money }}</dd>
+        </div>
+        <p class="financial-summary-card__hint">Includes all expenses in the period, not only budgeted categories.</p>
+        <div class="financial-summary-card__row financial-summary-card__row--highlight">
+          <dt>Remaining Balance</dt>
+          <dd>{{ summary.remainingBalance | money }}</dd>
+        </div>
+        <div class="financial-summary-card__row">
+          <dt>Projected Investment</dt>
+          <dd>{{ summary.projectedInvestment | money }}</dd>
+        </div>
+      </dl>
+    }
+  }
+</app-card>

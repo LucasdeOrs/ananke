@@ -1,0 +1,12 @@
+<div class="empty-state">
+  <mat-icon class="empty-state__icon">{{ icon() }}</mat-icon>
+  <h2 class="empty-state__title">{{ title() }}</h2>
+  @if (description()) {
+    <p class="empty-state__description">{{ description() }}</p>
+  }
+  @if (actionLabel()) {
+    <button mat-flat-button type="button" color="primary" (click)="action.emit()">
+      {{ actionLabel() }}
+    </button>
+  }
+</div>

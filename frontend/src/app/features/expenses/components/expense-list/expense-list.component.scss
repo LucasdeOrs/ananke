@@ -1,0 +1,106 @@
+@use '../../../../../styles/tokens';
+
+.expense-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.expense-list__header {
+  display: grid;
+  grid-template-columns: 100px 1fr 140px 120px 88px;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm tokens.$spacing-sm;
+  color: var(--app-text-secondary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.expense-list__amount-col {
+  text-align: right;
+}
+
+.expense-list__actions-col {
+  text-align: right;
+}
+
+.expense-list__row {
+  display: grid;
+  grid-template-columns: 100px 1fr 140px 120px 88px;
+  align-items: center;
+  gap: tokens.$spacing-md;
+  padding: tokens.$spacing-sm;
+  border-bottom: 1px solid var(--app-border);
+  transition: opacity tokens.$transition-fast tokens.$ease-standard;
+
+  &--deleting {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.expense-list__cell-label {
+  display: none;
+}
+
+.expense-list__cell--description {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.expense-list__description {
+  font-weight: 500;
+}
+
+.expense-list__merchant {
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+}
+
+.expense-list__cell--amount {
+  text-align: right;
+  font-weight: 500;
+}
+
+.expense-list__cell--actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.expense-list__load-more {
+  display: flex;
+  justify-content: center;
+  padding-top: tokens.$spacing-md;
+}
+
+@media (max-width: 599.98px) {
+  .expense-list__header {
+    display: none;
+  }
+
+  .expense-list__row {
+    grid-template-columns: 1fr;
+    gap: tokens.$spacing-xs;
+  }
+
+  .expense-list__cell {
+    display: flex;
+    justify-content: space-between;
+    gap: tokens.$spacing-sm;
+  }
+
+  .expense-list__cell-label {
+    display: inline;
+    color: var(--app-text-secondary);
+  }
+
+  .expense-list__cell--description {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .expense-list__cell--actions {
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,10 @@
+<div class="error-state" role="alert">
+  <mat-icon class="error-state__icon">error_outline</mat-icon>
+  <p class="error-state__message">{{ message() }}</p>
+  @if (retryable()) {
+    <button mat-stroked-button type="button" (click)="retry.emit()">
+      <mat-icon>refresh</mat-icon>
+      Retry
+    </button>
+  }
+</div>

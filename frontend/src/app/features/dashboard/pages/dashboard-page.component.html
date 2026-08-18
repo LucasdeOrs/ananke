@@ -1,0 +1,53 @@
+<app-page-container title="Dashboard">
+  <div pageActions class="dashboard-page__actions">
+    <a class="dashboard-page__action" routerLink="/expenses">
+      <mat-icon>receipt_long</mat-icon>
+      Expenses
+    </a>
+    <a class="dashboard-page__action" routerLink="/budgets">
+      <mat-icon>pie_chart</mat-icon>
+      Budgets
+    </a>
+    <a class="dashboard-page__action" routerLink="/planning">
+      <mat-icon>insights</mat-icon>
+      Planning
+    </a>
+    <a class="dashboard-page__action" routerLink="/simulations">
+      <mat-icon>calculate</mat-icon>
+      Simulate
+    </a>
+  </div>
+
+  @if (store.recommendations().length) {
+    <app-card title="Recommendations" class="dashboard-page__recommendations">
+      <app-recommendation-list [recommendations]="store.recommendations()" />
+    </app-card>
+  }
+
+  <div class="dashboard-page__grid">
+    <app-financial-summary-card
+      [data]="store.summary()"
+      [loading]="store.summaryLoading()"
+      [error]="store.summaryError()"
+      (retry)="store.retrySummary()"
+    />
+    <app-safe-to-spend-card
+      [data]="store.safeToSpend()"
+      [loading]="store.safeToSpendLoading()"
+      [error]="store.safeToSpendError()"
+      (retry)="store.retrySafeToSpend()"
+    />
+    <app-budget-overview-card
+      [data]="store.budgets()"
+      [loading]="store.budgetsLoading()"
+      [error]="store.budgetsError()"
+      (retry)="store.retryBudgets()"
+    />
+    <app-recent-expenses-card
+      [data]="store.recentExpenses()"
+      [loading]="store.recentExpensesLoading()"
+      [error]="store.recentExpensesError()"
+      (retry)="store.retryRecentExpenses()"
+    />
+  </div>
+</app-page-container>

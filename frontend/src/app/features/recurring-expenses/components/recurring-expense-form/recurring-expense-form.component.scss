@@ -1,0 +1,21 @@
+@use '../../../../../styles/tokens';
+
+.recurring-expense-form__content {
+  display: flex;
+  flex-direction: column;
+}
+
+.recurring-expense-form__field {
+  width: 100%;
+}
+
+.recurring-expense-form__context {
+  display: flex;
+  justify-content: space-between;
+  padding: tokens.$spacing-sm 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.recurring-expense-form__context-label {
+  color: var(--app-text-secondary);
+}
