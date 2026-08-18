@@ -133,6 +133,31 @@ Do not immediately write code for large features.
 
 ---
 
+# Capability Completeness Checklist
+
+A capability is not done until all of the following exist — not as separate
+future phases, as part of the same one:
+
+1. Domain layer (entity, repository port).
+2. Application layer (service, capability class, contracts).
+3. Persistence (Prisma repository, migration).
+4. REST API (controller, DTOs, module).
+5. Frontend (store, form/list, page, route, nav entry).
+6. **AI Layer** — added to the capability whitelist
+   (`application/orchestrator/capability-actions.ts`) and dispatched in
+   `CapabilityOrchestrator`. Ananke is AI-native (System-architecture.md:
+   "Artificial Intelligence is the interface") — a capability the AI cannot
+   reach is not a finished capability, it's a REST API with a UI bolted on.
+7. Tests for all of the above, docs updated (backend-status.md,
+   frontend-architecture.md, API-specification.md as applicable).
+
+Category Management, Goal Management, and Recurring Expenses all shipped
+without step 6, across three separate phases, before Phase 3.5 went back and
+retrofitted all three at once. That retrofit is the reason this checklist
+exists — treat step 6 as no more optional than step 4 or step 5 from now on.
+
+---
+
 # Testing
 
 Every business rule must have tests.

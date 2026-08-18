@@ -27,6 +27,24 @@ function buildOrchestrator() {
   const purchaseSimulation = {
     simulate: jest.fn(),
   };
+  const categoryManagement = {
+    list: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  };
+  const goalManagement = {
+    list: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  };
+  const recurringExpenseManagement = {
+    list: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+  };
 
   const orchestrator = new CapabilityOrchestrator(
     expenseManagement as never,
@@ -34,9 +52,22 @@ function buildOrchestrator() {
     userConfiguration as never,
     financialPlanning as never,
     purchaseSimulation as never,
+    categoryManagement as never,
+    goalManagement as never,
+    recurringExpenseManagement as never,
   );
 
-  return { orchestrator, expenseManagement, budgetManagement, userConfiguration, financialPlanning, purchaseSimulation };
+  return {
+    orchestrator,
+    expenseManagement,
+    budgetManagement,
+    userConfiguration,
+    financialPlanning,
+    purchaseSimulation,
+    categoryManagement,
+    goalManagement,
+    recurringExpenseManagement,
+  };
 }
 
 describe('CapabilityOrchestrator', () => {
@@ -125,5 +156,181 @@ describe('CapabilityOrchestrator', () => {
 
     expect(userConfiguration.getProfile).toHaveBeenCalledWith(USER_ID);
     expect(result.data).toEqual({ monthlyIncome: 0 });
+  });
+
+  describe('category management (Phase 3.5)', () => {
+    it('calls list_categories with no parameters required', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+      categoryManagement.list.mockResolvedValue({ categories: [] });
+
+      const result = await orchestrator.execute(USER_ID, 'list_categories', {});
+
+      expect(categoryManagement.list).toHaveBeenCalledWith(USER_ID);
+      expect(result.data).toEqual({ categories: [] });
+    });
+
+    it('calls create_category with validated parameters', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+      categoryManagement.create.mockResolvedValue({ id: 'cat-1', name: 'Groceries' });
+
+      await orchestrator.execute(USER_ID, 'create_category', { name: 'Groceries' });
+
+      expect(categoryManagement.create).toHaveBeenCalledWith(USER_ID, { name: 'Groceries' });
+    });
+
+    it('merges categoryId out of the parameters before calling update_category', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+      categoryManagement.update.mockResolvedValue({ id: 'cat-1', name: 'Food & Drink' });
+
+      await orchestrator.execute(USER_ID, 'update_category', {
+        categoryId: '11111111-1111-4111-8111-111111111111',
+        name: 'Food & Drink',
+      });
+
+      expect(categoryManagement.update).toHaveBeenCalledWith(
+        USER_ID,
+        '11111111-1111-4111-8111-111111111111',
+        { name: 'Food & Drink' },
+      );
+    });
+
+    it('calls delete_category and returns a deleted marker', async () => {
+      const { orchestrator, categoryManagement } = buildOrchestrator();
+
+      const result = await orchestrator.execute(USER_ID, 'delete_category', {
+        categoryId: '11111111-1111-4111-8111-111111111111',
+      });
+
+      expect(categoryManagement.delete).toHaveBeenCalledWith(USER_ID, '11111111-1111-4111-8111-111111111111');
+      expect(result.data).toEqual({ deleted: true });
+    });
+  });
+
+  describe('goal management (Phase 3.5)', () => {
+    it('calls list_goals with an optional period', async () => {
+      const { orchestrator, goalManagement } = buildOrchestrator();
+      goalManagement.list.mockResolvedValue({ goals: [] });
+
+      await orchestrator.execute(USER_ID, 'list_goals', { month: 8, year: 2026 });
+
+      expect(goalManagement.list).toHaveBeenCalledWith(USER_ID, 8, 2026);
+    });
+
+    it('calls create_goal with validated parameters', async () => {
+      const { orchestrator, goalManagement } = buildOrchestrator();
+      goalManagement.create.mockResolvedValue({ id: 'goal-1' });
+
+      await orchestrator.execute(USER_ID, 'create_goal', { type: 'vacation', targetAmount: 200000 });
+
+      expect(goalManagement.create).toHaveBeenCalledWith(
+        USER_ID,
+        expect.objectContaining({ type: 'vacation', targetAmount: 200000 }),
+      );
+    });
+
+    it('calls update_goal with goalId and targetAmount split out', async () => {
+      const { orchestrator, goalManagement } = buildOrchestrator();
+      goalManagement.update.mockResolvedValue({ id: 'goal-1', targetAmount: 300000 });
+
+      await orchestrator.execute(USER_ID, 'update_goal', {
+        goalId: '11111111-1111-4111-8111-111111111111',
+        targetAmount: 300000,
+      });
+
+      expect(goalManagement.update).toHaveBeenCalledWith(
+        USER_ID,
+        '11111111-1111-4111-8111-111111111111',
+        300000,
+      );
+    });
+
+    it('calls delete_goal and returns a deleted marker', async () => {
+      const { orchestrator, goalManagement } = buildOrchestrator();
+
+      const result = await orchestrator.execute(USER_ID, 'delete_goal', {
+        goalId: '11111111-1111-4111-8111-111111111111',
+      });
+
+      expect(goalManagement.delete).toHaveBeenCalledWith(USER_ID, '11111111-1111-4111-8111-111111111111');
+      expect(result.data).toEqual({ deleted: true });
+    });
+  });
+
+  describe('recurring expense management (Phase 3.5)', () => {
+    it('calls list_recurring_expenses with no parameters required', async () => {
+      const { orchestrator, recurringExpenseManagement } = buildOrchestrator();
+      recurringExpenseManagement.list.mockResolvedValue({ recurringExpenses: [] });
+
+      const result = await orchestrator.execute(USER_ID, 'list_recurring_expenses', {});
+
+      expect(recurringExpenseManagement.list).toHaveBeenCalledWith(USER_ID);
+      expect(result.data).toEqual({ recurringExpenses: [] });
+    });
+
+    it('rejects create_recurring_expense with an unsupported frequency before calling the capability', async () => {
+      const { orchestrator, recurringExpenseManagement } = buildOrchestrator();
+
+      await expect(
+        orchestrator.execute(USER_ID, 'create_recurring_expense', {
+          categoryId: '11111111-1111-4111-8111-111111111111',
+          description: 'Netflix',
+          amount: 4990,
+          frequency: 'weekly',
+          startDate: '2026-01-10T00:00:00Z',
+        }),
+      ).rejects.toMatchObject({ error: { code: 'INVALID_CAPABILITY_PARAMETERS' } });
+
+      expect(recurringExpenseManagement.create).not.toHaveBeenCalled();
+    });
+
+    it('calls create_recurring_expense with validated parameters', async () => {
+      const { orchestrator, recurringExpenseManagement } = buildOrchestrator();
+      recurringExpenseManagement.create.mockResolvedValue({ id: 'rec-1' });
+
+      await orchestrator.execute(USER_ID, 'create_recurring_expense', {
+        categoryId: '11111111-1111-4111-8111-111111111111',
+        description: 'Netflix',
+        amount: 4990,
+        frequency: 'monthly',
+        startDate: '2026-01-10T00:00:00Z',
+      });
+
+      expect(recurringExpenseManagement.create).toHaveBeenCalledWith(
+        USER_ID,
+        expect.objectContaining({ description: 'Netflix', amount: 4990, frequency: 'monthly' }),
+      );
+    });
+
+    it('merges recurringExpenseId out of the parameters before calling update, never passing frequency/startDate through', async () => {
+      const { orchestrator, recurringExpenseManagement } = buildOrchestrator();
+      recurringExpenseManagement.update.mockResolvedValue({ id: 'rec-1', amount: 5990 });
+
+      await orchestrator.execute(USER_ID, 'update_recurring_expense', {
+        recurringExpenseId: '11111111-1111-4111-8111-111111111111',
+        amount: 5990,
+        frequency: 'weekly',
+        startDate: '2026-02-01T00:00:00Z',
+      });
+
+      expect(recurringExpenseManagement.update).toHaveBeenCalledWith(
+        USER_ID,
+        '11111111-1111-4111-8111-111111111111',
+        { amount: 5990 },
+      );
+    });
+
+    it('calls delete_recurring_expense and returns a deleted marker', async () => {
+      const { orchestrator, recurringExpenseManagement } = buildOrchestrator();
+
+      const result = await orchestrator.execute(USER_ID, 'delete_recurring_expense', {
+        recurringExpenseId: '11111111-1111-4111-8111-111111111111',
+      });
+
+      expect(recurringExpenseManagement.delete).toHaveBeenCalledWith(
+        USER_ID,
+        '11111111-1111-4111-8111-111111111111',
+      );
+      expect(result.data).toEqual({ deleted: true });
+    });
   });
 });

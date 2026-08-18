@@ -8,9 +8,12 @@ import { CapabilityOrchestrator } from '../../application/orchestrator/capabilit
 import { PrismaCategoryRepository } from '../../infrastructure/persistence/prisma-category.repository';
 import { CATEGORY_REPOSITORY } from '../../infrastructure/persistence/tokens';
 import { BudgetsModule } from '../budgets/budgets.module';
+import { CategoriesModule } from '../categories/categories.module';
 import { ExpensesModule } from '../expenses/expenses.module';
+import { GoalsModule } from '../goals/goals.module';
 import { PlanningModule } from '../planning/planning.module';
 import { ProfileModule } from '../profile/profile.module';
+import { RecurringExpensesModule } from '../recurring-expenses/recurring-expenses.module';
 import { SimulationsModule } from '../simulations/simulations.module';
 import { ChatController } from './chat.controller';
 
@@ -24,6 +27,9 @@ import { ChatController } from './chat.controller';
     ProfileModule,
     PlanningModule,
     SimulationsModule,
+    CategoriesModule,
+    GoalsModule,
+    RecurringExpensesModule,
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 20 }]),
   ],
   controllers: [ChatController],
