@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ananke
+          POSTGRES_PASSWORD: ananke
+          POSTGRES_DB: ananke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: "postgresql://ananke:ananke@localhost:5432/ananke?schema=public"
+      SINGLE_USER_ID: "00000000-0000-4000-8000-000000000001"
+      SINGLE_USER_NAME: "CI"
+      ANTHROPIC_API_KEY: ""
+      PORT: "3001"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+
+      - name: Seed database
+        run: npm run db:seed
+
+      - name: Type-check
+        run: npx tsc --noEmit
+        working-directory: backend
+
+      - name: Unit tests
+        run: npm run test:backend
+
+      - name: E2E tests
+        run: npm run test:e2e --workspace=backend
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check (app)
+        run: npx tsc --noEmit -p tsconfig.app.json
+        working-directory: frontend
+
+      - name: Type-check (spec)
+        run: npx tsc --noEmit -p tsconfig.spec.json
+        working-directory: frontend
+
+      - name: Unit tests
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+        working-directory: frontend
+
+      - name: Lint
+        run: npm run lint --workspace=frontend
+
+      - name: Build
+        run: npm run build:frontend

@@ -15,6 +15,7 @@
     "test:backend": "npm run test --workspace=backend",
     "db:generate": "npm run prisma:generate --workspace=backend",
     "db:migrate": "npm run prisma:migrate --workspace=backend",
+    "db:migrate:deploy": "npm run prisma:migrate:deploy --workspace=backend",
     "db:seed": "npm run prisma:seed --workspace=backend",
     "dev:frontend": "npm run start --workspace=frontend",
     "build:frontend": "npm run build --workspace=frontend",
