@@ -2,7 +2,7 @@
 
 # Frontend Architecture
 
-**Version:** 1.13
+**Version:** 1.14
 
 **Status:** Draft — Phase 2.0 (Frontend Foundation), updated for Phase 2.1
 (Frontend Core UI / Design System), Phase 2.2 (Dashboard / Financial
@@ -11,8 +11,10 @@ Overview), Phase 2.3 (Expenses — first full CRUD feature), Phase 2.4
 Phase 2.7 (Purchase Simulation), Phase 2.8 (Basic Recommendations),
 Phase 2.9 (Financial Planning), Phase 3.1 (Frontend Hardening —
 Idempotency-Key), Phase 3.2 (Category Management — full CRUD),
-Phase 3.3 (Goal Management — full CRUD), and Phase 3.4 (Recurring
-Expenses — full CRUD, `Product-roadmap.md` Phase 2)
+Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring
+Expenses — full CRUD, `Product-roadmap.md` Phase 2), and Phase 3.6
+(Financial Insights — read-only summary, `Product-roadmap.md` Phase 2;
+Phase 3.5 was backend/AI-only, no frontend changes)
 
 ---
 
@@ -1175,6 +1177,89 @@ literal-string grep used every phase: zero hits for
 `recurring-expenses-page__`, or the component selectors across all 9 eager
 Initial chunk files. `recurring-expenses-page-component`'s own lazy chunk is
 16.37kB. No budget change was necessary (692.45kB / 720kB).
+
+---
+
+# Phase 3.6 additions — Financial Insights (read-only)
+
+Capability 5 of 7 (`Capabilities-specification.md`), the second
+`Product-roadmap.md` Phase 2 feature ("Financial Reports"). Read-only —
+this feature has no dialog, no form beyond the period picker, and no
+create/update/delete anywhere.
+
+## `InsightsStore` — the simplest period-filter store yet
+
+`features/insights/state/insights.store.ts` follows `PlanningStore`'s
+period-filter shape (`load()` with no argument reloads the selected period)
+but drops the multi-resource independent-loading machinery entirely — there
+is exactly one endpoint (`GET /insights/monthly`), so one
+`loading`/`error`/`summary`/`recommendations` state group is enough. No
+dedup logic either (`PlanningStore`'s `recommendations` combines and
+deduplicates across two endpoints); Insights has only one source, so
+`result.recommendations` is used as-is.
+
+## Three feature-specific cards, not one
+
+`SpendingTrendCardComponent`, `TopCategoriesCardComponent`, and
+`BudgetHealthCardComponent` live under `features/insights/components/` —
+each is a distinct data cluster from `MonthlyInsightsResult`, mirroring the
+one-card-per-cluster granularity already established by
+`BudgetOverviewCardComponent`/`RecentExpensesCardComponent` on the
+Dashboard, rather than one large card with every field. None are promoted
+to `shared/components/` — nothing outside this feature consumes
+`MonthlyInsightsResult` yet (same bar `FinancialSummaryCardComponent` only
+cleared once Planning became a second real consumer of `ProjectionResult`,
+per its own Phase 2.9 note).
+
+## `mat-progress-bar`, not a hand-rolled percentage bar
+
+`TopCategoriesCardComponent` reuses `MatProgressBarModule` for each
+category's percentage-of-total bar — the exact same choice
+`BudgetOverviewCardComponent` already made — instead of a hand-rolled
+`<div>` with `[style.width.%]`. Avoids re-deriving a color/track/fill
+styling contract this project already has a working, tested answer for.
+
+## No week view on the frontend — API/chat only
+
+The backend ships all three routes documented in `API-specification.md`
+(`/insights/monthly`, `/insights/categories`, `/insights/weekly`), but
+`InsightsPageComponent` only calls `/insights/monthly` (which already
+includes `topCategories`, i.e. the `/insights/categories` data at a glance).
+`/insights/weekly` has no frontend page in this phase — it's reachable via
+the API directly and via the AI's `get_weekly_insights` action, but adding
+a second period-granularity switch (month vs. week) to the UI wasn't asked
+for by any of the source-of-truth docs and would be exactly the kind of
+premature surface area `Product-roadmap.md`'s "avoid building
+infrastructure before proving the need" warns against. Revisit if a real
+need for it shows up.
+
+## `@else if (x(); as y)` is invalid Angular syntax — caught by the test suite, not by `tsc`
+
+Two of the three new cards (`SpendingTrendCardComponent`,
+`BudgetHealthCardComponent`) initially chained the `as` binding onto an
+`@else if` block (`@else if (trend(); as t)`) to combine "is it present"
+with "bind it to a name" in one line. Angular's control-flow syntax only
+allows `as` on the *primary* `@if` — this is a template-compilation error,
+not a TypeScript one, so `tsc --noEmit` passed cleanly on both components
+while Karma failed immediately on `ng test` (JIT template compilation error
+at component creation, so `beforeEach` itself throws — every test in the
+suite fails, not just the ones touching the affected markup). Fixed by
+nesting: `@else { @if (trend(); as t) { ... } }`. Flagging here because
+`tsc` passing is not evidence a `@if`/`@else if`/`@for` block is valid —
+only `ng build`/`ng test` actually compile templates.
+
+## Bundle: new lazy chunk, zero eager growth
+
+**692.73kB** vs. the Phase 3.5 baseline of **692.45kB** (Phase 3.5 touched
+no frontend files, so the baseline is unchanged from Phase 3.4) — a genuine
++0.28kB, same cause as every prior phase's small eager delta (a new route +
+`NAVIGATION_ITEMS` entry are eager literals in
+`app.routes.ts`/`navigation.config.ts`). Confirmed via the same
+literal-string grep used every phase: zero hits for
+`spending-trend-card__`, `top-categories-card__`, `budget-health-card__`,
+`insights-page__`, or the component selectors across all 9 eager Initial
+chunk files. `insights-page-component`'s own lazy chunk is 12.23kB. No
+budget change was necessary (692.73kB / 720kB).
 
 ---
 

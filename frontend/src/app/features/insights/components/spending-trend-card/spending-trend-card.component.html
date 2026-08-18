@@ -1,0 +1,22 @@
+<app-card class="spending-trend-card" title="Spending This Period">
+  @if (loading()) {
+    <app-loading-state message="Loading spending summary…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else {
+    @if (trend(); as t) {
+      <div class="spending-trend-card__total">{{ totalSpent() | money }}</div>
+
+      <div class="spending-trend-card__trend" [class]="'spending-trend-card__trend--' + direction()">
+        @if (t.changePercent !== null) {
+          <mat-icon>{{ direction() === 'up' ? 'trending_up' : direction() === 'down' ? 'trending_down' : 'trending_flat' }}</mat-icon>
+          <span>{{ t.changePercent > 0 ? '+' : '' }}{{ t.changePercent }}% vs previous period</span>
+        } @else {
+          <span class="spending-trend-card__no-baseline">No spending in the previous period to compare against.</span>
+        }
+      </div>
+
+      <p class="spending-trend-card__previous">Previous period: {{ t.previousTotal | money }}</p>
+    }
+  }
+</app-card>

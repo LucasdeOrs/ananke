@@ -29,6 +29,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/goals/pages/goals-page.component').then((m) => m.GoalsPageComponent),
   },
   {
+    path: 'insights',
+    loadComponent: () => import('./features/insights/pages/insights-page.component').then((m) => m.InsightsPageComponent),
+  },
+  {
     path: 'recurring-expenses',
     loadComponent: () =>
       import('./features/recurring-expenses/pages/recurring-expenses-page.component').then(

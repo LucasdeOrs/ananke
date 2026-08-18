@@ -1,0 +1,22 @@
+<app-card class="top-categories-card" title="Where You're Spending">
+  @if (loading()) {
+    <app-loading-state message="Loading categories…" />
+  } @else if (error()) {
+    <app-error-state [message]="error()!" [retryable]="true" (retry)="retry.emit()" />
+  } @else if (categories().length === 0) {
+    <app-empty-state icon="donut_small" title="No spending yet" description="No expenses recorded for this period." />
+  } @else {
+    <ul class="top-categories-card__list">
+      @for (category of categories(); track category.categoryId) {
+        <li class="top-categories-card__item">
+          <div class="top-categories-card__header">
+            <span class="top-categories-card__name">{{ categoriesService.nameFor(category.categoryId) }}</span>
+            <span class="top-categories-card__amount">{{ category.amount | money }}</span>
+          </div>
+          <mat-progress-bar [value]="category.percentageOfTotal" />
+          <span class="top-categories-card__percentage">{{ category.percentageOfTotal }}% of total</span>
+        </li>
+      }
+    </ul>
+  }
+</app-card>

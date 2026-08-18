@@ -1,0 +1,40 @@
+@use '../../../../../styles/tokens';
+
+.budget-health-card__stats {
+  display: flex;
+  gap: tokens.$spacing-lg;
+}
+
+.budget-health-card__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: tokens.$spacing-xs;
+  flex: 1;
+}
+
+.budget-health-card__count {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.budget-health-card__label {
+  font-size: 0.75rem;
+  color: var(--app-text-secondary);
+  text-align: center;
+}
+
+.budget-health-card__stat--warning .budget-health-card__count {
+  color: var(--app-warning);
+}
+
+.budget-health-card__stat--critical .budget-health-card__count {
+  color: var(--app-error);
+}
+
+.budget-health-card__totals {
+  margin: tokens.$spacing-md 0 0;
+  text-align: center;
+  color: var(--app-text-secondary);
+  font-size: 0.85rem;
+}

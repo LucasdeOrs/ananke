@@ -321,4 +321,34 @@ export const CAPABILITY_ACTIONS: CapabilityActionDefinition[] = [
       required: ['recurringExpenseId'],
     },
   },
+  {
+    name: 'get_monthly_insights',
+    description:
+      'Summarize a planning period: total spent, top spending categories, how spending changed vs the previous period, and budget health (how many budgets are within limit / approaching / exceeded). Use this for "summarize my month" or "how am I doing financially" style questions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        month: { type: 'integer', description: '1-12. Defaults to the current month.' },
+        year: { type: 'integer', description: 'Defaults to the current year.' },
+      },
+    },
+  },
+  {
+    name: 'get_category_breakdown',
+    description:
+      'Get spending broken down by every category for a period, sorted highest first. Use this for "where am I spending the most" style questions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        month: { type: 'integer', description: '1-12. Defaults to the current month.' },
+        year: { type: 'integer', description: 'Defaults to the current year.' },
+      },
+    },
+  },
+  {
+    name: 'get_weekly_insights',
+    description:
+      'Summarize spending for the current week (Monday-Sunday) vs the previous week. No budget or goal data — those are month-scoped. Use this only when the user specifically asks about this week, not for general summaries.',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ];

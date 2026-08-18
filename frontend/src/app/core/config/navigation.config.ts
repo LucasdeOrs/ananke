@@ -8,6 +8,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   { label: 'Goals', route: '/goals', icon: 'flag' },
   { label: 'Recurring Expenses', route: '/recurring-expenses', icon: 'autorenew' },
   { label: 'Planning', route: '/planning', icon: 'insights' },
+  { label: 'Insights', route: '/insights', icon: 'query_stats' },
   { label: 'Simulations', route: '/simulations', icon: 'calculate' },
   { label: 'Profile', route: '/profile', icon: 'person' },
   { label: 'Chat', route: '/chat', icon: 'chat' },
