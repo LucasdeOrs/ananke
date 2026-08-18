@@ -20,15 +20,22 @@ Before making architectural decisions, always consult:
 
 1. docs/Vision.md
 2. docs/PRD.md
-3. docs/Agent-Specification.md
-4. docs/System-Architecture.md
-5. docs/Domain-Model.md
-6. docs/Capabilities.md
-7. docs/Service-Contracts.md
-8. docs/Database-Design.md
-9. docs/API-Specification.md
-10. docs/Prompt-Constitution.md
-11. docs/Roadmap.md
+3. docs/Agent-specification.md
+4. docs/System-architecture.md
+5. docs/Domain-model.md
+6. docs/Capabilities-specification.md
+7. docs/Service-contracts.md
+8. docs/Database-design.md
+9. docs/API-specification.md
+10. docs/Prompt-constitution.md
+11. docs/Product-roadmap.md
+
+Also useful, generated during development (not original source-of-truth
+docs, but kept current every phase):
+
+- docs/backend-status.md — current backend implementation snapshot.
+- docs/frontend-architecture.md — current frontend implementation snapshot.
+- docs/frontend-integration-checklist.md — what the frontend can build against today.
 
 These documents define the official project decisions.
 
@@ -74,7 +81,7 @@ Business logic belongs to:
 
 # Code Organization
 
-Follow the architecture defined in System-Architecture.md.
+Follow the architecture defined in System-architecture.md.
 
 Respect separation between:
 
@@ -109,7 +116,7 @@ The AI Agent must:
 - always use capabilities;
 - explain consequences instead of making decisions.
 
-Follow docs/Prompt-Constitution.md.
+Follow docs/Prompt-constitution.md.
 
 ---
 
@@ -162,15 +169,25 @@ docs: update database design
 
 Current phase:
 
-Phase 1 - Personal MVP
+Phase 2 - Intelligent Assistant (docs/Product-roadmap.md)
 
-Focus:
+Phase 1 - Personal MVP is complete: Expense Management, Budget Management,
+Financial Profile, AI Conversation, Purchase Simulation, Basic
+Recommendations. Two capabilities were also built beyond the original MVP
+scope: Category Management and Goal Management.
 
-- Expense Management
-- Budget Management
-- Financial Profile
-- AI Conversation
-- Purchase Simulation
-- Basic Recommendations
+Phase 2 features:
 
-Do not implement future roadmap features unless explicitly requested.
+- Recurring Expenses — done.
+- Financial Insights, Better Categorization, Automatic Notifications,
+  Improved Conversations — not started.
+
+Do not start a new Phase 2 feature without an explicit product decision.
+
+This section states only the current phase. Task-level status lives in the
+"Ananke Roadmap" GitHub Project board (backlog, priority, in-progress work)
+and in docs/backend-status.md (the authoritative, current implementation
+snapshot) — update those as work happens, and update the phase name here
+only when the phase itself changes. This is what the previous version of
+this section got wrong: it was never updated after Phase 1 shipped, so it
+silently went stale for multiple later phases. Do not repeat that.
