@@ -165,6 +165,40 @@ docs: update database design
 
 ---
 
+# Branch & PR Convention
+
+Direct commits to `main` are for repo/process setup only (like the
+standardization work that introduced this section) — from here on, every
+feature, fix, or refactor gets its own branch and PR.
+
+Branch naming: `<type>/<short-description>`, using the same conventional
+commit types as above (`feat/`, `fix/`, `chore/`, `docs/`, `refactor/`,
+`test/`). Examples:
+
+feat/financial-insights
+
+fix/budget-consumption-rounding
+
+chore/update-dependencies
+
+Workflow:
+
+1. Branch off `main`.
+2. Commit as work progresses — commits on the branch don't need to be
+   perfect; CI (see .github/workflows/ci.yml) runs on every push to the PR
+   anyway.
+3. Open a PR into `main`. CI (tsc, unit tests, e2e tests, lint, build) must
+   pass before merge.
+4. Squash-merge into `main` — one clean, conventional-commit-formatted
+   commit per feature, keeping `main`'s history exactly as focused as the
+   Git Rules above already ask for.
+
+Claude opens and pushes to PRs but never merges one autonomously — merging
+is always an explicit, separate action taken (or requested) by the human
+reviewing it.
+
+---
+
 # Current Development Phase
 
 Current phase:
