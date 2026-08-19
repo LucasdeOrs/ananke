@@ -27,7 +27,7 @@ export class FinancialInsightsCapability {
     year?: number,
   ): Promise<WithRecommendations<MonthlyInsightsResult>> {
     const summary = await this.insightsService.getMonthlySummary(userId, month, year);
-    const recommendations = this.recommendationService.generateForProjection(summary.projection);
+    const recommendations = this.recommendationService.generateForProjection(summary.projection, summary.period);
     return new WithRecommendations(toMonthlyInsightsResult(summary), recommendations);
   }
 
