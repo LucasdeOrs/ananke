@@ -5,6 +5,7 @@ import { Expense } from '../../domain/expense/expense.entity';
 import { ExpenseListFilter, ExpenseListResult, ExpenseRepository } from '../../domain/expense/expense.repository';
 import { CATEGORY_REPOSITORY, EXPENSE_REPOSITORY } from '../../infrastructure/persistence/tokens';
 import { ExpenseRequest, UpdateExpenseRequest } from '../contracts/expense.contracts';
+import { CategoryCorrectionService } from './category-correction.service';
 import { RecurringExpenseMaterializationService } from './recurring-expense-materialization.service';
 
 // Financial Core (Decision Engine) for expenses: deterministic, no framework
@@ -15,6 +16,7 @@ export class ExpenseService {
     @Inject(EXPENSE_REPOSITORY) private readonly expenses: ExpenseRepository,
     @Inject(CATEGORY_REPOSITORY) private readonly categories: CategoryRepository,
     private readonly materialization: RecurringExpenseMaterializationService,
+    private readonly categoryCorrections: CategoryCorrectionService,
   ) {}
 
   async register(userId: string, request: ExpenseRequest): Promise<Expense> {
@@ -37,6 +39,8 @@ export class ExpenseService {
 
   async update(userId: string, expenseId: string, patch: UpdateExpenseRequest): Promise<Expense> {
     const expense = await this.getActiveOrThrow(userId, expenseId);
+    const previousCategoryId = expense.categoryId;
+    const merchant = expense.merchant ?? null;
 
     if (patch.categoryId !== undefined) {
       await this.assertCategoryExists(userId, patch.categoryId);
@@ -61,7 +65,13 @@ export class ExpenseService {
       expense.updateOccurredAt(new Date(patch.occurredAt));
     }
 
-    return this.expenses.update(expense);
+    const updated = await this.expenses.update(expense);
+
+    if (patch.categoryId !== undefined && patch.categoryId !== previousCategoryId) {
+      await this.categoryCorrections.record(userId, merchant, previousCategoryId, patch.categoryId);
+    }
+
+    return updated;
   }
 
   async softDelete(userId: string, expenseId: string): Promise<void> {
