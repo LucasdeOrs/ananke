@@ -238,6 +238,25 @@ describe('Chat (e2e)', () => {
     expect(fake.receivedRequests).toHaveLength(1);
   });
 
+  it('executes create_category (Phase 3.5 — Category Management) end-to-end', async () => {
+    const fake = script([
+      { kind: 'tool_calls', toolCalls: [{ id: 'call-1', name: 'create_category', input: { name: 'E2E Chat Category' } }] },
+      { kind: 'message', message: 'Categoria criada!' },
+    ]);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/v1/chat')
+      .send({ message: 'Cria uma categoria nova pra mim' })
+      .expect(201);
+
+    expect(response.body.data.message).toBe('Categoria criada!');
+    const toolResultMessage = fake.receivedRequests[1].messages.find((m) => m.role === 'tool_result');
+    const payload = JSON.parse(toolResultMessage!.toolResults![0].content);
+    expect(payload.name).toBe('E2E Chat Category');
+
+    await prisma.category.deleteMany({ where: { userId, name: 'E2E Chat Category' } });
+  });
+
   it('rejects an empty message with a validation error', async () => {
     const response = await request(app.getHttpServer()).post('/api/v1/chat').send({ message: '' }).expect(400);
 
@@ -259,12 +278,12 @@ describe('Chat (e2e)', () => {
 
   // Must stay the LAST test in this file: the ThrottlerGuard's in-memory
   // bucket is shared by every POST /chat call made against this app instance
-  // (same IP, same route) for the whole suite. By this point the 12 prior
-  // tests above have already used 12 of the 20 req/min budget — 8 more
-  // requests reach the limit exactly, and the next one must be rejected.
+  // (same IP, same route) for the whole suite. By this point the prior tests
+  // above have already used 13 of the 20 req/min budget — 7 more requests
+  // reach the limit exactly, and the next one must be rejected.
   it('rate-limits POST /chat once the 20 requests/minute budget is exhausted', async () => {
-    script(Array.from({ length: 8 }, () => ({ kind: 'message' as const, message: 'ok' })));
-    for (let i = 0; i < 8; i++) {
+    script(Array.from({ length: 7 }, () => ({ kind: 'message' as const, message: 'ok' })));
+    for (let i = 0; i < 7; i++) {
       await request(app.getHttpServer()).post('/api/v1/chat').send({ message: 'oi' }).expect(201);
     }
 

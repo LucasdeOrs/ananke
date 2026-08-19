@@ -4,18 +4,34 @@ import { DomainException } from '../../domain/shared/domain-exception';
 import { Recommendation } from '../../domain/recommendation/recommendation.model';
 import { AiToolDefinition } from '../../ai/ai-provider.port';
 import { BudgetManagementCapability } from '../capabilities/budget-management.capability';
+import { CategoryManagementCapability } from '../capabilities/category-management.capability';
 import { ExpenseManagementCapability } from '../capabilities/expense-management.capability';
 import { FinancialPlanningCapability } from '../capabilities/financial-planning.capability';
+import { GoalManagementCapability } from '../capabilities/goal-management.capability';
 import { PurchaseSimulationCapability } from '../capabilities/purchase-simulation.capability';
+import { RecurringExpenseManagementCapability } from '../capabilities/recurring-expense-management.capability';
 import { UserConfigurationCapability } from '../capabilities/user-configuration.capability';
 import { CreateBudgetDto } from '../../api/dto/create-budget.dto';
+import { CreateCategoryDto } from '../../api/dto/create-category.dto';
 import { CreateExpenseDto } from '../../api/dto/create-expense.dto';
+import { CreateGoalDto } from '../../api/dto/create-goal.dto';
+import { CreateRecurringExpenseDto } from '../../api/dto/create-recurring-expense.dto';
 import { CreateSimulationDto } from '../../api/dto/create-simulation.dto';
 import { ListBudgetsQueryDto } from '../../api/dto/list-budgets.query.dto';
 import { ListExpensesQueryDto } from '../../api/dto/list-expenses.query.dto';
 import { PeriodQueryDto } from '../../api/dto/period.query.dto';
 import { UpdateProfileDto } from '../../api/dto/update-profile.dto';
-import { DeleteExpenseActionDto, UpdateBudgetActionDto, UpdateExpenseActionDto } from './action-dtos';
+import {
+  DeleteCategoryActionDto,
+  DeleteExpenseActionDto,
+  DeleteGoalActionDto,
+  DeleteRecurringExpenseActionDto,
+  UpdateBudgetActionDto,
+  UpdateCategoryActionDto,
+  UpdateExpenseActionDto,
+  UpdateGoalActionDto,
+  UpdateRecurringExpenseActionDto,
+} from './action-dtos';
 import { CAPABILITY_ACTIONS } from './capability-actions';
 import { validateDto } from './validate-dto';
 
@@ -28,7 +44,7 @@ export interface CapabilityActionResult {
 // "Capability Orchestrator"). Contains no financial logic, no repository
 // access, and no calculations — it only validates the AI's requested
 // parameters (reusing the same DTOs the HTTP layer uses) and dispatches to
-// exactly one of the five approved capabilities.
+// exactly one of the approved capabilities.
 @Injectable()
 export class CapabilityOrchestrator {
   constructor(
@@ -37,6 +53,9 @@ export class CapabilityOrchestrator {
     private readonly userConfiguration: UserConfigurationCapability,
     private readonly financialPlanning: FinancialPlanningCapability,
     private readonly purchaseSimulation: PurchaseSimulationCapability,
+    private readonly categoryManagement: CategoryManagementCapability,
+    private readonly goalManagement: GoalManagementCapability,
+    private readonly recurringExpenseManagement: RecurringExpenseManagementCapability,
   ) {}
 
   getToolDefinitions(): AiToolDefinition[] {
@@ -110,6 +129,55 @@ export class CapabilityOrchestrator {
       case 'simulate_purchase': {
         const dto = await validateDto(CreateSimulationDto, parameters);
         return toActionResult(await this.purchaseSimulation.simulate(userId, dto));
+      }
+      case 'list_categories': {
+        return toActionResult(await this.categoryManagement.list(userId));
+      }
+      case 'create_category': {
+        const dto = await validateDto(CreateCategoryDto, parameters);
+        return toActionResult(await this.categoryManagement.create(userId, dto));
+      }
+      case 'update_category': {
+        const { categoryId, ...rest } = await validateDto(UpdateCategoryActionDto, parameters);
+        return toActionResult(await this.categoryManagement.update(userId, categoryId, rest));
+      }
+      case 'delete_category': {
+        const dto = await validateDto(DeleteCategoryActionDto, parameters);
+        await this.categoryManagement.delete(userId, dto.categoryId);
+        return toActionResult({ deleted: true });
+      }
+      case 'list_goals': {
+        const dto = await validateDto(PeriodQueryDto, parameters);
+        return toActionResult(await this.goalManagement.list(userId, dto.month, dto.year));
+      }
+      case 'create_goal': {
+        const dto = await validateDto(CreateGoalDto, parameters);
+        return toActionResult(await this.goalManagement.create(userId, dto));
+      }
+      case 'update_goal': {
+        const dto = await validateDto(UpdateGoalActionDto, parameters);
+        return toActionResult(await this.goalManagement.update(userId, dto.goalId, dto.targetAmount));
+      }
+      case 'delete_goal': {
+        const dto = await validateDto(DeleteGoalActionDto, parameters);
+        await this.goalManagement.delete(userId, dto.goalId);
+        return toActionResult({ deleted: true });
+      }
+      case 'list_recurring_expenses': {
+        return toActionResult(await this.recurringExpenseManagement.list(userId));
+      }
+      case 'create_recurring_expense': {
+        const dto = await validateDto(CreateRecurringExpenseDto, parameters);
+        return toActionResult(await this.recurringExpenseManagement.create(userId, dto));
+      }
+      case 'update_recurring_expense': {
+        const { recurringExpenseId, ...rest } = await validateDto(UpdateRecurringExpenseActionDto, parameters);
+        return toActionResult(await this.recurringExpenseManagement.update(userId, recurringExpenseId, rest));
+      }
+      case 'delete_recurring_expense': {
+        const dto = await validateDto(DeleteRecurringExpenseActionDto, parameters);
+        await this.recurringExpenseManagement.delete(userId, dto.recurringExpenseId);
+        return toActionResult({ deleted: true });
       }
       default:
         // Unreachable given the isKnownAction guard above; satisfies the compiler.

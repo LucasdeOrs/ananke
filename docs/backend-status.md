@@ -2,9 +2,9 @@
 
 # Backend Status
 
-**Version:** 1.3
+**Version:** 1.4
 
-**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), and Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`)
+**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`), and Phase 3.5 (AI capability whitelist expansion — Category/Goal/Recurring Expense management exposed to chat)
 
 ---
 
@@ -92,7 +92,7 @@ from a manually-entered expense through every existing API (approved Phase
 ## Cross-cutting
 
 - **Recommendation Engine** — deterministic (`BUDGET_WARNING`, `BUDGET_EXCEEDED`, `GOAL_AT_RISK`, `SAFE_TO_SPEND`), surfaced via `recommendations` at the top of the response envelope on `GET /budgets`, `GET /planning/*`, `POST /simulations`. Not wired into `POST`/`PUT` on `/expenses` or `/budgets` (deliberate scoping decision).
-- **AI Conversation Layer** — `POST /chat`, Claude Sonnet 5 via a replaceable `AiProviderPort`, closed 12-action capability whitelist, bounded tool-use loop (`MAX_TOOL_ITERATIONS=3`), in-memory short-term conversation memory (no persistence).
+- **AI Conversation Layer** — `POST /chat`, Claude Sonnet 5 via a replaceable `AiProviderPort`, closed 24-action capability whitelist (12 original + 12 added in Phase 3.5 for Category/Goal/Recurring Expense management — see "Important architectural decisions" below), bounded tool-use loop (`MAX_TOOL_ITERATIONS=3`), in-memory short-term conversation memory (no persistence).
 - **Production hardening** — CORS (explicit origin, no wildcard), request context (`AsyncLocalStorage`-backed `requestId`/`correlationId`, returned as `X-Request-Id`/`X-Correlation-Id` headers), structured per-request logging, Idempotency-Key (`POST /expenses` and `POST /simulations`, in-memory, 24h TTL), Helmet, 1mb body limit, request timeouts (15s default / 100s on `/chat`), chat rate limiting (20 req/min/IP).
 - **Contract stabilization** — standard envelope (`{success, data, recommendations, warnings}`) implemented and documented everywhere except `GET /health` (deliberate, permanent exception); consistent error-code table in `docs/observability.md`.
 
@@ -128,6 +128,7 @@ Explicitly out of scope for Phase 1, and each documented as such at the point a 
 - **In-memory-only state** (conversation memory, idempotency store) is an accepted Phase 1 limitation, not an oversight — no Redis, no multi-instance deployment yet, matching `Product-roadmap.md`'s "avoid building infrastructure before proving the need."
 - **`Database-design.md`'s entity diagram includes a `Conversation` entity that was never implemented as a table** — an approved Phase 1 deviation (documented in `schema.prisma`'s header comment): conversation state is a domain concept only, living in-memory in the Conversation Service.
 - **Timeout doesn't cancel in-flight work** — RxJS's `timeout()` stops listening but doesn't abort the underlying Prisma/Anthropic call; a timed-out write may still complete in the background. Documented limitation in `docs/observability.md`, interacts subtly with Idempotency-Key on retries.
+- **The AI capability whitelist lagged three capabilities by 1-3 phases each** — Category Management (Phase 3.2), Goal Management (Phase 3.3), and Recurring Expenses (Phase 3.4) all shipped full CRUD + a UI without ever being added to `capability-actions.ts`, so the AI could not reach any of them despite the architecture's core premise (`System-architecture.md`: "Artificial Intelligence is the interface"). Phase 3.5 retrofitted all three in one pass (12 new actions: list/create/update/delete × 3) and added a standing rule to `CLAUDE.md`'s Implementation Workflow — "AI Layer exposure" is now an explicit, mandatory step of building any capability, not a later phase. This should not recur.
 - **`backend/tsconfig.json` now sets `"types": ["node", "jest"]`** — found and fixed in Phase 3.2 (pre-existing since the frontend's Karma/Jasmine devDependencies were added around Phase 2.0/2.1, undetected until now because no phase between 2.0 and 3.1 touched or ran the backend test suite). Without this, TypeScript's automatic `@types/*` inclusion pulled in the npm workspace's root-hoisted `@types/jasmine` alongside `@types/jest`, and — non-deterministically, worse with a cold ts-jest cache — Jest-only matchers (`.rejects`, `.toMatchObject`, `.toHaveLength`, `.objectContaining`, `it.each`) failed to resolve on a large, seemingly arbitrary subset of spec files. Confirmed unrelated to any Category code (it reproduced on files with zero Category involvement, e.g. `logging.interceptor.spec.ts`). The one-line fix restricts global ambient type inclusion to exactly the two packages the backend actually uses.
 
 ---
@@ -140,6 +141,9 @@ In rough priority order, none started:
 2. ~~Category Management (create/update/delete)~~ — done, Phase 3.2.
 3. ~~Goal Management~~ — done, Phase 3.3.
 4. ~~Recurring Expenses~~ — done, Phase 3.4 (`Product-roadmap.md` Phase 2).
-5. **Financial Insights** ("Financial Reports" in `Product-roadmap.md`'s Phase 2), **Automatic Notifications**, **Better Categorization**, or **Improved Conversations** — the remaining Phase 2 features, unordered in the roadmap itself. Each still requires an explicit product decision on which one is next, not an automatic pick.
-6. **AI-conversation-specific observability** — capability/tool/business execution time, prompt version tracking, per `System-architecture.md`'s full Observability vision.
-7. **Real authentication** — only once there's an actual reason to move beyond the single-user model (per `Product-roadmap.md`'s "avoid building infrastructure before proving the need").
+5. ~~AI capability whitelist expansion~~ — done, Phase 3.5.
+6. **Financial Insights** (Capability 5 / "Financial Reports" in `Product-roadmap.md`'s Phase 2) — Phase 3.6, next up. Most shovel-ready of the remaining Phase 2 features: contract already fully specified in `Capabilities-specification.md`, no new infrastructure, no architecture to reverse.
+7. **Better Categorization** — Phase 3.7. Depends on 3.5 (the AI needs `update_category` to act on corrections) and needs its own product-decision pass before a technical spec (what "merchant history" means concretely, how corrections get persisted and reused).
+8. **Automatic Notifications** and **Improved Conversations** — deliberately last. Both need an architecture decision before any spec: Notifications needs a scheduler + delivery channel (infrastructure this project has avoided so far); Improved Conversations needs a decision on whether to reverse the deliberate "no persisted history" choice, or find a middle ground.
+9. **AI-conversation-specific observability** — capability/tool/business execution time, prompt version tracking, per `System-architecture.md`'s full Observability vision.
+10. **Real authentication** — only once there's an actual reason to move beyond the single-user model (per `Product-roadmap.md`'s "avoid building infrastructure before proving the need").
