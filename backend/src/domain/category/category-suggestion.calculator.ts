@@ -5,18 +5,42 @@
 // merchant — the AI decides how much to trust it (Rule "AI reasons, the
 // system executes"), this only ever returns a deterministic fact, never a
 // recommendation to act on blindly.
+//
+// Phase 3.8 added `correctionCounts`: an explicit category correction (the
+// user manually moved an expense away from a category) is a stronger signal
+// than passive history and takes priority outright — not blended/weighted,
+// since a blend would still let stale majority history override a correction
+// the user made on purpose.
 export interface CategorySuggestion {
   categoryId: string;
   occurrences: number;
   totalMatches: number;
+  source: 'correction' | 'history';
 }
 
-// `categoryCounts` is already scoped to one merchant (case-insensitive
+// Both count maps are already scoped to one merchant (case-insensitive
 // match) and one user — see CategorySuggestionService. Ties broken by
 // first-seen order in the input, which in practice is insertion order from
 // a SQL GROUP BY with no further tiebreak; not meaningful enough to sort on
 // deliberately.
-export function suggestCategoryForMerchant(categoryCounts: Record<string, number>): CategorySuggestion | null {
+export function suggestCategoryForMerchant(
+  historyCounts: Record<string, number>,
+  correctionCounts: Record<string, number>,
+): CategorySuggestion | null {
+  const correctionSuggestion = pickMajority(correctionCounts);
+  if (correctionSuggestion) {
+    return { ...correctionSuggestion, source: 'correction' };
+  }
+
+  const historySuggestion = pickMajority(historyCounts);
+  if (historySuggestion) {
+    return { ...historySuggestion, source: 'history' };
+  }
+
+  return null;
+}
+
+function pickMajority(categoryCounts: Record<string, number>): Omit<CategorySuggestion, 'source'> | null {
   const entries = Object.entries(categoryCounts);
   if (entries.length === 0) {
     return null;

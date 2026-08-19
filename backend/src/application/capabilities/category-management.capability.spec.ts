@@ -1,6 +1,8 @@
+import { CategoryCorrectionRepository } from '../../domain/category/category-correction.repository';
 import { Category } from '../../domain/category/category.entity';
 import { CategoryRepository } from '../../domain/category/category.repository';
 import { ExpenseRepository } from '../../domain/expense/expense.repository';
+import { CategoryCorrectionService } from '../services/category-correction.service';
 import { CategorySuggestionService } from '../services/category-suggestion.service';
 import { CategoryService } from '../services/category.service';
 import { CategoryManagementCapability } from './category-management.capability';
@@ -58,7 +60,13 @@ function buildCapability(categories: Category[] = []) {
   const expenseRepository = {
     countActiveByMerchantAndCategory: async () => ({}),
   } as unknown as ExpenseRepository;
-  const suggestionService = new CategorySuggestionService(expenseRepository);
+  const categoryCorrectionRepository = {
+    countByMerchantAndCategory: async () => ({}),
+  } as unknown as CategoryCorrectionRepository;
+  const suggestionService = new CategorySuggestionService(
+    expenseRepository,
+    new CategoryCorrectionService(categoryCorrectionRepository),
+  );
   const capability = new CategoryManagementCapability(new CategoryService(repository), suggestionService);
   return { capability, repository, suggestionService };
 }
@@ -130,11 +138,17 @@ describe('CategoryManagementCapability', () => {
       const { capability, suggestionService } = buildCapability();
       jest
         .spyOn(suggestionService, 'suggestForMerchant')
-        .mockResolvedValue({ categoryId: 'cat-1', occurrences: 3, totalMatches: 4 });
+        .mockResolvedValue({ categoryId: 'cat-1', occurrences: 3, totalMatches: 4, source: 'history' });
 
       const result = await capability.suggestForMerchant(USER_ID, 'Uber');
 
-      expect(result).toEqual({ merchant: 'Uber', categoryId: 'cat-1', occurrences: 3, totalMatches: 4 });
+      expect(result).toEqual({
+        merchant: 'Uber',
+        categoryId: 'cat-1',
+        occurrences: 3,
+        totalMatches: 4,
+        source: 'history',
+      });
     });
   });
 });

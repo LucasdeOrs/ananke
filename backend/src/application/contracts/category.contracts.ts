@@ -21,12 +21,15 @@ export interface UpdateCategoryRequest {
 
 // GET /categories/suggest — Better Categorization (Phase 3.7). `null` means
 // no history exists for this merchant; the caller (AI or a future UI)
-// falls back to classifying by context as usual.
+// falls back to classifying by context as usual. `source` (Phase 3.8) tells
+// the caller whether the suggestion came from an explicit user correction
+// (stronger signal) or passive expense-history majority.
 export interface CategorySuggestionResult {
   merchant: string;
   categoryId: string;
   occurrences: number;
   totalMatches: number;
+  source: 'correction' | 'history';
 }
 
 export function toCategoryView(category: Category): CategoryView {

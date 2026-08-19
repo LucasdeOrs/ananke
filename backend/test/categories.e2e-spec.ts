@@ -44,6 +44,7 @@ describe('Categories (e2e)', () => {
   });
 
   afterAll(async () => {
+    await prisma.categoryCorrection.deleteMany({ where: { userId, merchant: { startsWith: 'E2E Categories ' } } });
     await prisma.expense.deleteMany({ where: { userId, description: { startsWith: 'E2E Categories ' } } });
     await prisma.budget.deleteMany({ where: { userId, categoryId: { in: createdCategoryIds } } });
     await prisma.category.deleteMany({ where: { userId, id: { in: createdCategoryIds } } });
@@ -339,6 +340,49 @@ describe('Categories (e2e)', () => {
         categoryId: foodCategory.id,
         occurrences: 2,
         totalMatches: 3,
+        source: 'history',
+      });
+    });
+
+    it('prefers an explicit correction over conflicting expense-history majority (Phase 3.8)', async () => {
+      const foodCategory = await prisma.category.findFirstOrThrow({ where: { userId, name: 'Food' } });
+      const datingCategory = await prisma.category.findFirstOrThrow({ where: { userId, name: 'Dating' } });
+      const merchant = uniqueName('E2E Categories Steakhouse');
+
+      // Three Food expenses (majority history), one later corrected to Dating.
+      const expenses = await Promise.all(
+        [1, 2, 3].map((day) =>
+          prisma.expense.create({
+            data: {
+              id: randomUUID(),
+              userId,
+              categoryId: foodCategory.id,
+              description: 'E2E Categories dinner',
+              merchant,
+              amount: 8000,
+              occurredAt: new Date(Date.UTC(currentYear, currentMonth - 1, day)),
+              source: 'test',
+            },
+          }),
+        ),
+      );
+
+      await request(app.getHttpServer())
+        .put(`/api/v1/expenses/${expenses[0].id}`)
+        .send({ categoryId: datingCategory.id })
+        .expect(200);
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/categories/suggest')
+        .query({ merchant })
+        .expect(200);
+
+      expect(response.body.data).toEqual({
+        merchant,
+        categoryId: datingCategory.id,
+        occurrences: 1,
+        totalMatches: 1,
+        source: 'correction',
       });
     });
 
