@@ -184,7 +184,7 @@ envelope of `GET /budgets`, `GET /planning/projection`, `GET
 | `POST` | `/categories` | Body: `{"name": "..."}` (required, max 50 chars). `409 CATEGORY_ALREADY_EXISTS` on duplicate name |
 | `PUT` | `/categories/{categoryId}` | Partial update, same pattern as `PUT /profile`. `404 CATEGORY_NOT_FOUND`, `409 CATEGORY_ALREADY_EXISTS` |
 | `DELETE` | `/categories/{categoryId}` | Hard delete, `200`/`data: null`. `404 CATEGORY_NOT_FOUND`, `422 CATEGORY_IS_DEFAULT` (one of the 9 seed categories), `422 CATEGORY_IN_USE` (referenced by an active expense or any budget) |
-| `GET` | `/categories/suggest` | Query: `merchant` (required). Returns `{merchant, categoryId, occurrences, totalMatches}`, or `data: null` when there's no history for that merchant yet (not an error) |
+| `GET` | `/categories/suggest` | Query: `merchant` (required). Returns `{merchant, categoryId, occurrences, totalMatches, source}` (`source` is `"correction"` or `"history"`, Phase 3.8), or `data: null` when there's no history for that merchant yet (not an error) |
 
 `color`/`icon`/`isDefault` are never returned — the response shape is always `{id, name}`.
 

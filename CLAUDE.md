@@ -238,12 +238,17 @@ scope: Category Management and Goal Management.
 Phase 2 features:
 
 - Recurring Expenses, Financial Insights, Better Categorization — done.
-- Automatic Notifications, Improved Conversations — not started; both need
-  an architecture decision before any spec (Notifications: scheduler +
-  delivery channel; Improved Conversations: whether to reverse the
-  deliberate "no persisted history" choice).
+- Automatic Notifications, Improved Conversations — done (Phase 3.8,
+  closing the architecture decision issue #7 raised): Notifications shipped
+  as a Spending Pace recommendation extending the existing Recommendation
+  Engine, not a scheduler/delivery channel; Improved Conversations shipped
+  as Category Corrections — persisting the "Learning" policy's correction
+  fact (docs/Agent-specification.md), not a reversal of the "no persisted
+  conversation history" decision. See docs/backend-status.md's Phase 3.8
+  entry for the full reasoning.
 
-Do not start a new Phase 2 feature without an explicit product decision.
+All Phase 2 features are now done. The next phase needs an explicit product
+decision (see docs/backend-status.md's "Suggested next phases").
 
 This section states only the current phase. Task-level status lives in the
 "Ananke Roadmap" GitHub Project board (backlog, priority, in-progress work)
