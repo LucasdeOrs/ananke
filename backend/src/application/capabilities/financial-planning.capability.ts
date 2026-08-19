@@ -25,7 +25,7 @@ export class FinancialPlanningCapability {
 
     const result: ProjectionResult = toProjectionResult(period, projection);
 
-    const recommendations = this.recommendationService.generateForProjection(projection);
+    const recommendations = this.recommendationService.generateForProjection(projection, period);
 
     return new WithRecommendations(result, recommendations);
   }
@@ -45,7 +45,7 @@ export class FinancialPlanningCapability {
       confidence: projection.confidence,
     };
 
-    const recommendations = this.recommendationService.generateForProjection(projection);
+    const recommendations = this.recommendationService.generateForProjection(projection, period);
 
     return new WithRecommendations(result, recommendations);
   }

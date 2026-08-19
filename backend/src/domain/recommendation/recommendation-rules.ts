@@ -60,6 +60,46 @@ export function evaluateGoalRecommendation(goal: GoalProgressForRecommendation):
   return null;
 }
 
+// Avoids firing off a single early-month expense before there's enough
+// data for a daily burn rate to mean anything.
+export const SPENDING_PACE_MIN_DAYS_ELAPSED = 5;
+
+export interface SpendingPaceForRecommendation {
+  investmentTarget: number;
+  projectedInvestment: number;
+  extrapolatedInvestment: number;
+  daysElapsed: number;
+}
+
+// Distinct from GOAL_AT_RISK: that one fires once the goal has already
+// slipped today; this one fires while still on track today but trending to
+// miss it by month-end at the current daily spending pace — so it never
+// fires alongside GOAL_AT_RISK for the same period (that would just repeat
+// the same problem twice).
+export function evaluateSpendingPaceRecommendation(input: SpendingPaceForRecommendation): Recommendation | null {
+  if (input.investmentTarget <= 0) {
+    return null;
+  }
+  if (input.daysElapsed < SPENDING_PACE_MIN_DAYS_ELAPSED) {
+    return null;
+  }
+  if (input.projectedInvestment < input.investmentTarget) {
+    // Already covered by GOAL_AT_RISK.
+    return null;
+  }
+  if (input.extrapolatedInvestment < input.investmentTarget) {
+    const projectedPercent = round2((input.extrapolatedInvestment / input.investmentTarget) * 100);
+    return {
+      type: 'SPENDING_PACE_WARNING',
+      severity: 'warning',
+      title: 'Spending pace may affect your investment goal',
+      description: `At the current spending pace, projected investment would cover ${projectedPercent}% of the monthly investment target by the end of the period.`,
+    };
+  }
+
+  return null;
+}
+
 export function buildSafeToSpendRecommendation(): Recommendation {
   return {
     type: 'SAFE_TO_SPEND',

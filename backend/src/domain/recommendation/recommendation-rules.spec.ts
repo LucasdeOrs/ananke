@@ -1,7 +1,9 @@
 import {
   BUDGET_WARNING_UTILIZATION_THRESHOLD_PERCENT,
+  SPENDING_PACE_MIN_DAYS_ELAPSED,
   evaluateBudgetRecommendation,
   evaluateGoalRecommendation,
+  evaluateSpendingPaceRecommendation,
   shouldIncludeSafeToSpend,
 } from './recommendation-rules';
 
@@ -45,6 +47,68 @@ describe('evaluateGoalRecommendation', () => {
   it('returns GOAL_AT_RISK when the projected investment falls short', () => {
     const result = evaluateGoalRecommendation({ investmentTarget: 100000, projectedInvestment: 60000 });
     expect(result).toMatchObject({ type: 'GOAL_AT_RISK', severity: 'warning' });
+  });
+});
+
+describe('evaluateSpendingPaceRecommendation', () => {
+  it('returns null when no investment target is configured', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 0,
+      projectedInvestment: 0,
+      extrapolatedInvestment: 0,
+      daysElapsed: 10,
+    });
+    expect(result).toBeNull();
+  });
+
+  it('returns null before enough of the month has elapsed', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 100000,
+      projectedInvestment: 100000,
+      extrapolatedInvestment: 0,
+      daysElapsed: SPENDING_PACE_MIN_DAYS_ELAPSED - 1,
+    });
+    expect(result).toBeNull();
+  });
+
+  it('returns null when the snapshot has already fallen behind (GOAL_AT_RISK already covers it)', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 100000,
+      projectedInvestment: 50000,
+      extrapolatedInvestment: 0,
+      daysElapsed: 10,
+    });
+    expect(result).toBeNull();
+  });
+
+  it('returns null when on track today and the extrapolated pace still meets the target', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 100000,
+      projectedInvestment: 100000,
+      extrapolatedInvestment: 100000,
+      daysElapsed: 10,
+    });
+    expect(result).toBeNull();
+  });
+
+  it('returns SPENDING_PACE_WARNING when on track today but the extrapolated pace falls short', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 100000,
+      projectedInvestment: 100000,
+      extrapolatedInvestment: 80000,
+      daysElapsed: 10,
+    });
+    expect(result).toMatchObject({ type: 'SPENDING_PACE_WARNING', severity: 'warning' });
+  });
+
+  it('never includes suggestedAction or advisory language', () => {
+    const result = evaluateSpendingPaceRecommendation({
+      investmentTarget: 100000,
+      projectedInvestment: 100000,
+      extrapolatedInvestment: 80000,
+      daysElapsed: 10,
+    });
+    expect(result?.suggestedAction).toBeUndefined();
   });
 });
 
