@@ -1,0 +1,25 @@
+@use '../../../../styles/tokens';
+
+.insights-page__period {
+  max-width: 220px;
+}
+
+.insights-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: tokens.$spacing-lg;
+}
+
+.insights-page__categories {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 599.98px) {
+  .insights-page__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .insights-page__categories {
+    grid-column: auto;
+  }
+}

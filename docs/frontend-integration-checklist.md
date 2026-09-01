@@ -216,11 +216,25 @@ everywhere else in the API (`ExpenseView` never exposes which template
 produced it) — there is nothing extra to render on the Expenses page for
 it.
 
+## Insights
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/insights/monthly` | Query: `month`, `year` (default current period). Returns `{period, totalSpent, topCategories, spendingTrend, budgetHealth}` + top-level `recommendations` |
+| `GET` | `/insights/categories` | Same query. Returns `{period, categories}` — every category, not just budgeted ones, sorted highest first |
+| `GET` | `/insights/weekly` | No query params — always the current ISO week (Monday-Sunday). Returns `{period: {weekStart, weekEnd}, totalSpent, topCategories, spendingTrend}`. No `budgetHealth`, no recommendations — budgets/goals are month-scoped |
+
+Read-only, nothing here is ever created/updated/deleted. `topCategories` is
+capped at 5; use `/insights/categories` for the full list.
+`spendingTrend.changePercent` (and each category's) is `null` when there's
+no previous-period spending to compare against — render that as "—" or
+similar, never as 0%.
+
 ---
 
 # Out of scope for this phase
 
-Not available to build against yet: Financial Insights
-(`/insights/*`), Open Finance, WhatsApp, push notifications, multi-user
-accounts, real investment execution, persisted chat history. Building UI for
-any of these should wait for their own backend phase.
+Not available to build against yet: Open Finance, WhatsApp, push
+notifications, multi-user accounts, real investment execution, persisted
+chat history. Building UI for any of these should wait for their own
+backend phase.

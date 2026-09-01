@@ -6,6 +6,7 @@ import { AiToolDefinition } from '../../ai/ai-provider.port';
 import { BudgetManagementCapability } from '../capabilities/budget-management.capability';
 import { CategoryManagementCapability } from '../capabilities/category-management.capability';
 import { ExpenseManagementCapability } from '../capabilities/expense-management.capability';
+import { FinancialInsightsCapability } from '../capabilities/financial-insights.capability';
 import { FinancialPlanningCapability } from '../capabilities/financial-planning.capability';
 import { GoalManagementCapability } from '../capabilities/goal-management.capability';
 import { PurchaseSimulationCapability } from '../capabilities/purchase-simulation.capability';
@@ -56,6 +57,7 @@ export class CapabilityOrchestrator {
     private readonly categoryManagement: CategoryManagementCapability,
     private readonly goalManagement: GoalManagementCapability,
     private readonly recurringExpenseManagement: RecurringExpenseManagementCapability,
+    private readonly financialInsights: FinancialInsightsCapability,
   ) {}
 
   getToolDefinitions(): AiToolDefinition[] {
@@ -178,6 +180,17 @@ export class CapabilityOrchestrator {
         const dto = await validateDto(DeleteRecurringExpenseActionDto, parameters);
         await this.recurringExpenseManagement.delete(userId, dto.recurringExpenseId);
         return toActionResult({ deleted: true });
+      }
+      case 'get_monthly_insights': {
+        const dto = await validateDto(PeriodQueryDto, parameters);
+        return toActionResult(await this.financialInsights.getMonthlySummary(userId, dto.month, dto.year));
+      }
+      case 'get_category_breakdown': {
+        const dto = await validateDto(PeriodQueryDto, parameters);
+        return toActionResult(await this.financialInsights.getCategoryBreakdown(userId, dto.month, dto.year));
+      }
+      case 'get_weekly_insights': {
+        return toActionResult(await this.financialInsights.getWeeklySummary(userId));
       }
       default:
         // Unreachable given the isKnownAction guard above; satisfies the compiler.

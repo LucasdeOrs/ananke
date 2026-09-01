@@ -11,6 +11,7 @@ import { BudgetsModule } from '../budgets/budgets.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { ExpensesModule } from '../expenses/expenses.module';
 import { GoalsModule } from '../goals/goals.module';
+import { InsightsModule } from '../insights/insights.module';
 import { PlanningModule } from '../planning/planning.module';
 import { ProfileModule } from '../profile/profile.module';
 import { RecurringExpensesModule } from '../recurring-expenses/recurring-expenses.module';
@@ -30,6 +31,7 @@ import { ChatController } from './chat.controller';
     CategoriesModule,
     GoalsModule,
     RecurringExpensesModule,
+    InsightsModule,
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 20 }]),
   ],
   controllers: [ChatController],

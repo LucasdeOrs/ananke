@@ -158,6 +158,51 @@ export class PrismaExpenseRepository implements ExpenseRepository {
       skipDuplicates: true,
     });
   }
+
+  async sumActiveAmountForDateRange(userId: string, start: Date, end: Date): Promise<number> {
+    const result = await this.prisma.expense.aggregate({
+      _sum: { amount: true },
+      where: {
+        userId,
+        deletedAt: null,
+        occurredAt: { gte: start, lt: end },
+      },
+    });
+
+    return result._sum.amount ?? 0;
+  }
+
+  async sumActiveAmountsByCategoriesForDateRange(
+    userId: string,
+    categoryIds: string[],
+    start: Date,
+    end: Date,
+  ): Promise<Record<string, number>> {
+    const sums: Record<string, number> = {};
+    for (const categoryId of categoryIds) {
+      sums[categoryId] = 0;
+    }
+    if (categoryIds.length === 0) {
+      return sums;
+    }
+
+    const rows = await this.prisma.expense.groupBy({
+      by: ['categoryId'],
+      _sum: { amount: true },
+      where: {
+        userId,
+        categoryId: { in: categoryIds },
+        deletedAt: null,
+        occurredAt: { gte: start, lt: end },
+      },
+    });
+
+    for (const row of rows) {
+      sums[row.categoryId] = row._sum.amount ?? 0;
+    }
+
+    return sums;
+  }
 }
 
 function toPersistence(expense: Expense): Prisma.ExpenseUncheckedCreateInput {
