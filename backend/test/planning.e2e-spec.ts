@@ -165,4 +165,43 @@ describe('Planning (e2e)', () => {
     // Low confidence blocks SAFE_TO_SPEND even though nothing else is wrong.
     expect(response.body.recommendations).toEqual([]);
   });
+
+  it('surfaces SPENDING_PACE_WARNING when on track today but trending to miss the goal by month-end', async () => {
+    const daysInMonth = new Date(Date.UTC(currentYear, currentMonth, 0)).getUTCDate();
+    const daysElapsed = now.getUTCDate();
+    if (daysElapsed < 5 || daysElapsed >= daysInMonth) {
+      // Too early in the month to evaluate pace, or the last day (extrapolated spend
+      // can never diverge from today's actual spend then) — skip either edge.
+      return;
+    }
+
+    await prisma.financialProfile.update({ where: { userId }, data: { monthlyIncome: 500000, investmentGoal: 100000 } });
+    const otherCategory = await prisma.category.findFirstOrThrow({ where: { userId, name: 'Other' } });
+
+    // beforeAll's fixture already spent 50000 total (30000 Entertainment + 20000
+    // Other) — top up with an unbudgeted expense so totalSpent lands exactly on
+    // "on track today" (projectedInvestment == investmentTarget), while the
+    // extrapolated month-end pace overshoots it.
+    const topUp = await prisma.expense.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        categoryId: otherCategory.id,
+        description: 'E2E Planning pace top-up',
+        amount: 350000,
+        occurredAt: new Date(Date.UTC(currentYear, currentMonth - 1, 7)),
+        source: 'test',
+      },
+    });
+
+    try {
+      const response = await request(app.getHttpServer()).get('/api/v1/planning/projection').expect(200);
+
+      expect(response.body.data.totalSpent).toBe(400000);
+      expect(response.body.data.projectedInvestment).toBe(100000);
+      expect(response.body.recommendations).toEqual([expect.objectContaining({ type: 'SPENDING_PACE_WARNING' })]);
+    } finally {
+      await prisma.expense.deleteMany({ where: { id: topUp.id } });
+    }
+  });
 });

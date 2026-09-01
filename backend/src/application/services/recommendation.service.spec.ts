@@ -1,4 +1,5 @@
 import { Projection } from '../../domain/planning/projection.calculator';
+import { SPENDING_PACE_MIN_DAYS_ELAPSED } from '../../domain/recommendation/recommendation-rules';
 import { Simulation } from '../../domain/simulation/simulation-impact.calculator';
 import { RecommendationService } from './recommendation.service';
 
@@ -35,6 +36,13 @@ function buildSimulation(overrides: Partial<Simulation> = {}): Simulation {
   };
 }
 
+const NON_CURRENT_PERIOD = { month: 1, year: 2000 };
+
+function currentPeriod(): { month: number; year: number } {
+  const now = new Date();
+  return { month: now.getUTCMonth() + 1, year: now.getUTCFullYear() };
+}
+
 describe('RecommendationService', () => {
   const service = new RecommendationService();
 
@@ -61,19 +69,19 @@ describe('RecommendationService', () => {
 
   describe('generateForProjection', () => {
     it('includes SAFE_TO_SPEND when nothing else is triggered and confidence/room allow it', () => {
-      const result = service.generateForProjection(buildProjection());
+      const result = service.generateForProjection(buildProjection(), NON_CURRENT_PERIOD);
 
       expect(result).toEqual([expect.objectContaining({ type: 'SAFE_TO_SPEND' })]);
     });
 
     it('does not include SAFE_TO_SPEND when confidence is low', () => {
-      const result = service.generateForProjection(buildProjection({ confidence: 'low' }));
+      const result = service.generateForProjection(buildProjection({ confidence: 'low' }), NON_CURRENT_PERIOD);
 
       expect(result).toEqual([]);
     });
 
     it('does not include SAFE_TO_SPEND when there is no room left to spend', () => {
-      const result = service.generateForProjection(buildProjection({ safeSpendingLimit: 0 }));
+      const result = service.generateForProjection(buildProjection({ safeSpendingLimit: 0 }), NON_CURRENT_PERIOD);
 
       expect(result).toEqual([]);
     });
@@ -86,9 +94,61 @@ describe('RecommendationService', () => {
             { categoryId: 'cat-1', limitAmount: 1000, consumedAmount: 1100, remainingAmount: -100, utilization: 110, status: 'exceeded' },
           ],
         }),
+        NON_CURRENT_PERIOD,
       );
 
       expect(result.map((r) => r.type)).toEqual(['GOAL_AT_RISK', 'BUDGET_EXCEEDED']);
+    });
+
+    it('never evaluates spending pace for a period other than the current one', () => {
+      // High early burn rate that would trip SPENDING_PACE_WARNING if this were the current period.
+      const result = service.generateForProjection(
+        buildProjection({ totalSpent: 480000, projectedInvestment: 20000 }),
+        NON_CURRENT_PERIOD,
+      );
+
+      expect(result.some((r) => r.type === 'SPENDING_PACE_WARNING')).toBe(false);
+    });
+
+    it('includes SPENDING_PACE_WARNING for the current period when on track today but trending to miss the goal', () => {
+      const period = currentPeriod();
+      const daysInMonth = new Date(Date.UTC(period.year, period.month, 0)).getUTCDate();
+      const daysElapsed = new Date().getUTCDate();
+      if (daysElapsed < SPENDING_PACE_MIN_DAYS_ELAPSED || daysElapsed >= daysInMonth) {
+        // Too early in the month to evaluate pace, or the last day (where extrapolated
+        // spend can never diverge from today's actual spend) — skip either edge.
+        return;
+      }
+
+      const monthlyIncome = 500000;
+      const investmentTarget = 100000;
+      // Spent exactly the "safe" cumulative amount so far today (projectedInvestment ==
+      // investmentTarget, i.e. still on track) — but at this pace, extrapolated to the
+      // full month, spend will overshoot and the investment goal will be missed.
+      const totalSpent = monthlyIncome - investmentTarget;
+
+      const result = service.generateForProjection(
+        buildProjection({
+          monthlyIncome,
+          investmentTarget,
+          totalSpent,
+          projectedInvestment: investmentTarget,
+          safeSpendingLimit: 0,
+        }),
+        period,
+      );
+
+      expect(result).toEqual([expect.objectContaining({ type: 'SPENDING_PACE_WARNING' })]);
+    });
+
+    it('does not include SPENDING_PACE_WARNING when GOAL_AT_RISK already covers the same shortfall', () => {
+      const result = service.generateForProjection(
+        buildProjection({ investmentTarget: 100000, projectedInvestment: 50000, totalSpent: 450000 }),
+        currentPeriod(),
+      );
+
+      expect(result.some((r) => r.type === 'SPENDING_PACE_WARNING')).toBe(false);
+      expect(result.some((r) => r.type === 'GOAL_AT_RISK')).toBe(true);
     });
   });
 
