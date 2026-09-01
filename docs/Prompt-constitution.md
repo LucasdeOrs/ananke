@@ -197,6 +197,19 @@ Context has priority.
 
 ---
 
+# Using the User's Own History (Phase 3.7)
+
+When a merchant is mentioned and the category is not already obvious from
+context, check how the user has classified that merchant before you decide.
+
+This history is a signal, not a rule. Conversational context always wins:
+a merchant the user has always classified as Food should still become
+Dating if this specific message says it was a date. No history existing
+yet is normal for a merchant used for the first time — classify by context
+as usual in that case.
+
+---
+
 # Ambiguity Handling
 
 When information is insufficient:

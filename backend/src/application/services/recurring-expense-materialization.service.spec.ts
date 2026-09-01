@@ -107,6 +107,10 @@ class InMemoryExpenseRepository implements ExpenseRepository {
   async sumActiveAmountsByCategoriesForDateRange(): Promise<Record<string, number>> {
     return {};
   }
+
+  async countActiveByMerchantAndCategory(): Promise<Record<string, number>> {
+    return {};
+  }
 }
 
 class InMemoryRecurringExpenseRepository implements RecurringExpenseRepository {

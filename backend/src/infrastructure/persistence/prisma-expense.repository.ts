@@ -203,6 +203,24 @@ export class PrismaExpenseRepository implements ExpenseRepository {
 
     return sums;
   }
+
+  async countActiveByMerchantAndCategory(userId: string, merchant: string): Promise<Record<string, number>> {
+    const rows = await this.prisma.expense.groupBy({
+      by: ['categoryId'],
+      _count: { _all: true },
+      where: {
+        userId,
+        deletedAt: null,
+        merchant: { equals: merchant, mode: 'insensitive' },
+      },
+    });
+
+    const counts: Record<string, number> = {};
+    for (const row of rows) {
+      counts[row.categoryId] = row._count._all;
+    }
+    return counts;
+  }
 }
 
 function toPersistence(expense: Expense): Prisma.ExpenseUncheckedCreateInput {

@@ -116,6 +116,20 @@ class InMemoryExpenseRepository implements ExpenseRepository {
     }
     return sums;
   }
+
+  async countActiveByMerchantAndCategory(userId: string, merchant: string): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {};
+    for (const e of this.items.values()) {
+      if (
+        e.userId === userId &&
+        !e.isDeleted &&
+        (e.merchant ?? '').toLowerCase() === merchant.toLowerCase()
+      ) {
+        counts[e.categoryId] = (counts[e.categoryId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
 }
 
 class StubRecurringExpenseRepository implements RecurringExpenseRepository {
