@@ -22,12 +22,13 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  financialProfile  FinancialProfile?
-  categories        Category[]
-  budgets           Budget[]
-  expenses          Expense[]
-  goals             Goal[]
-  recurringExpenses RecurringExpense[]
+  financialProfile    FinancialProfile?
+  categories          Category[]
+  budgets             Budget[]
+  expenses            Expense[]
+  goals               Goal[]
+  recurringExpenses   RecurringExpense[]
+  categoryCorrections CategoryCorrection[]
 
   @@map("users")
 }
@@ -57,10 +58,12 @@ model Category {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  user              User               @relation(fields: [userId], references: [id])
+  user              User                 @relation(fields: [userId], references: [id])
   budgets           Budget[]
   expenses          Expense[]
   recurringExpenses RecurringExpense[]
+  correctionsFrom   CategoryCorrection[] @relation("CorrectionFrom")
+  correctionsTo     CategoryCorrection[] @relation("CorrectionTo")
 
   @@unique([userId, name])
   @@index([userId])
@@ -165,4 +168,29 @@ model RecurringExpense {
   @@index([userId])
   @@index([categoryId])
   @@map("recurring_expenses")
+}
+
+// Category Correction — Phase 3.8, closes the gap between
+// docs/Agent-specification.md's "Learning" section ("When the user manually
+// changes a category, the agent should register that feedback through
+// backend tools") and the actual code. Append-only historical fact — no
+// update/delete path, matching Database-design.md's "the database stores
+// facts" rule. `onDelete: SetNull` on both category FKs deliberately mirrors
+// Expense.recurringExpenseId: deleting a category must never be blocked by
+// old correction rows, and a correction record survives (with one side
+// nulled out) as a historical fact even after its category is gone.
+model CategoryCorrection {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  merchant       String?  @db.VarChar(255)
+  fromCategoryId String?  @map("from_category_id")
+  toCategoryId   String?  @map("to_category_id")
+  correctedAt    DateTime @default(now()) @map("corrected_at")
+
+  user         User      @relation(fields: [userId], references: [id])
+  fromCategory Category? @relation("CorrectionFrom", fields: [fromCategoryId], references: [id], onDelete: SetNull)
+  toCategory   Category? @relation("CorrectionTo", fields: [toCategoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, merchant])
+  @@map("category_corrections")
 }

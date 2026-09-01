@@ -2,9 +2,9 @@
 
 # Backend Status
 
-**Version:** 1.6
+**Version:** 1.7
 
-**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`), Phase 3.5 (AI capability whitelist expansion — Category/Goal/Recurring Expense management exposed to chat), Phase 3.6 (Financial Insights — Capability 5, read-only summaries/trends/budget health), and Phase 3.7 (Better Categorization — merchant history suggestion, Phase 2 of `Product-roadmap.md`)
+**Status:** Draft — snapshot as of Phase 1.8 (Backend Quality Gate), updated for Phase 3.2 (Category Management — full CRUD), Phase 3.3 (Goal Management — full CRUD), Phase 3.4 (Recurring Expenses — full CRUD + lazy materialization, Phase 2 of `Product-roadmap.md`), Phase 3.5 (AI capability whitelist expansion — Category/Goal/Recurring Expense management exposed to chat), Phase 3.6 (Financial Insights — Capability 5, read-only summaries/trends/budget health), Phase 3.7 (Better Categorization — merchant history suggestion, Phase 2 of `Product-roadmap.md`), and Phase 3.8 (Spending Pace recommendation + Category Corrections — closes issue #7's architecture decision, the last two Phase 2 items: "Automatic Notifications" and "Improved Conversations")
 
 ---
 
@@ -132,6 +132,64 @@ without further product decisions. No frontend surface (approved scope
 decision) — the REST endpoint exists for testability and consistency, same
 justification as `/insights/weekly`.
 
+**Spending Pace recommendation** (as of Phase 3.8 — the fourth `Product-roadmap.md`
+Phase 2 feature, mapped from "Automatic Notifications") — no new capability,
+route, table, or AI action. Extends the existing Recommendation Engine with
+`SPENDING_PACE_WARNING`: `domain/planning/spending-pace.calculator.ts`
+extrapolates month-to-date spend (daily burn rate × days in month) to detect
+a trend toward missing the investment goal by month-end, while today's
+static snapshot (`projectedInvestment`) still looks on track — the case
+`GOAL_AT_RISK` cannot catch, since that only fires once the snapshot itself
+has already fallen behind.
+`domain/recommendation/recommendation-rules.ts`'s
+`evaluateSpendingPaceRecommendation()` requires at least 5 days elapsed in
+the period (avoids a single early-month expense producing noise) and never
+fires alongside `GOAL_AT_RISK` for the same shortfall. Computed live inside
+`RecommendationService.generateForProjection()`, which now takes the
+current `PlanningPeriod` and skips pace evaluation entirely for any period
+other than the one genuinely in progress right now. Reaches `GET
+/planning/projection`, `GET /planning/safe-to-spend`, and `GET
+/insights/monthly` — every existing caller of `generateForProjection` — and
+the AI for free through the same `WithRecommendations` envelope mechanism
+every other recommendation already uses. No frontend code change:
+`RecommendationListComponent` maps only on `severity`, never `type`.
+Resolves the "scheduler + delivery channel" blocker named in Phase 3.7's
+"Suggested next phases" by sidestepping it — matches Recurring Expenses'
+own precedent (lazy computation on read, not a background job).
+
+**Category Corrections** (as of Phase 3.8 — the fifth `Product-roadmap.md`
+Phase 2 feature, mapped from "Improved Conversations", reinterpreted
+narrowly) — closes the gap between `docs/Agent-specification.md`'s
+"Learning" section ("When the user manually changes a category, the agent
+should register that feedback through backend tools") and the actual code:
+nothing previously distinguished a category correction from any other
+expense edit, and nothing persisted it. New `CategoryCorrection` domain
+entity + `category_corrections` table (migration
+`20260819231736_category_corrections`) — an append-only historical fact, no
+update/delete path. `ExpenseService.update()` now captures the expense's
+`categoryId` before mutating it and, only when `patch.categoryId` is both
+present and different from that previous value, records a correction via
+the new `CategoryCorrectionService` — never on `register()`.
+`suggestCategoryForMerchant()` (Better Categorization, Phase 3.7) now takes
+a second `correctionCounts` map alongside the existing history counts: when
+any correction exists for a merchant, it wins outright over conflicting
+passive expense-history majority (not blended/weighted — an explicit
+correction is a stronger signal, full stop).
+`CategorySuggestionResult`/`CategorySuggestion` gain an additive `source:
+'correction' | 'history'` field so a caller can tell which signal actually
+drove the answer. `onDelete: SetNull` on both `fromCategoryId`/
+`toCategoryId` (deliberately mirroring `Expense.recurringExpenseId`'s own
+precedent) means deleting a category is never blocked by old correction
+rows — `CategoryService.delete()`'s existing `CATEGORY_IN_USE` check was
+deliberately left untouched. Deliberately narrow scope, matching how Phase
+3.7 itself was scoped: no new AI action (`suggest_category_for_merchant`
+already benefits transparently, since it's the same tool), no frontend
+surface, no "behavior patterns"/pattern-matching over corrections — that
+stays exactly as out of scope as Phase 3.7 left it. This is *not* a reversal
+of the Phase 1 "no persisted conversation history" decision — no message
+content is ever stored; only a structured `(merchant, fromCategoryId,
+toCategoryId)` fact.
+
 ## Cross-cutting
 
 - **Recommendation Engine** — deterministic (`BUDGET_WARNING`, `BUDGET_EXCEEDED`, `GOAL_AT_RISK`, `SAFE_TO_SPEND`), surfaced via `recommendations` at the top of the response envelope on `GET /budgets`, `GET /planning/*`, `POST /simulations`. Not wired into `POST`/`PUT` on `/expenses` or `/budgets` (deliberate scoping decision).
@@ -142,7 +200,7 @@ justification as `/insights/weekly`.
 ## Quality gate (this phase)
 
 - Fresh-environment reproducibility verified end-to-end: `rm -rf node_modules` → `npm install` → migrate → seed → start → all main endpoints validated, using an isolated throwaway Postgres container (the real dev DB was never at risk).
-- 213 automated tests passing (156 unit, 57 e2e), `tsc --noEmit` clean — as of Phase 1.8. Updated in Phase 3.2 to 258 (187 unit, 71 e2e) after Category Management's full CRUD. Updated in Phase 3.3 to 297 (210 unit, 87 e2e) after Goal Management's full CRUD. Updated in Phase 3.4 to 350 (252 unit, 98 e2e) after Recurring Expenses' full CRUD + lazy materialization. Updated in Phase 3.5 to 364 (265 unit, 99 e2e) after the AI capability whitelist expansion. Updated in Phase 3.6 to 388 (284 unit, 104 e2e) after Financial Insights. Updated in Phase 3.7 to 401 (293 unit, 108 e2e) after Better Categorization.
+- 213 automated tests passing (156 unit, 57 e2e), `tsc --noEmit` clean — as of Phase 1.8. Updated in Phase 3.2 to 258 (187 unit, 71 e2e) after Category Management's full CRUD. Updated in Phase 3.3 to 297 (210 unit, 87 e2e) after Goal Management's full CRUD. Updated in Phase 3.4 to 350 (252 unit, 98 e2e) after Recurring Expenses' full CRUD + lazy materialization. Updated in Phase 3.5 to 364 (265 unit, 99 e2e) after the AI capability whitelist expansion. Updated in Phase 3.6 to 388 (284 unit, 104 e2e) after Financial Insights. Updated in Phase 3.7 to 401 (293 unit, 108 e2e) after Better Categorization. Updated in Phase 3.8 to 430 (320 unit, 110 e2e) after Spending Pace recommendation + Category Corrections.
 - Seed now provisions a usable non-empty starting state (realistic income/investment goal, 3 example budgets for the current period) instead of all-zero values.
 
 ---
@@ -173,6 +231,8 @@ Explicitly out of scope for Phase 1, and each documented as such at the point a 
 - **The AI capability whitelist lagged three capabilities by 1-3 phases each** — Category Management (Phase 3.2), Goal Management (Phase 3.3), and Recurring Expenses (Phase 3.4) all shipped full CRUD + a UI without ever being added to `capability-actions.ts`, so the AI could not reach any of them despite the architecture's core premise (`System-architecture.md`: "Artificial Intelligence is the interface"). Phase 3.5 retrofitted all three in one pass (12 new actions: list/create/update/delete × 3) and added a standing rule to `CLAUDE.md`'s Implementation Workflow — "AI Layer exposure" is now an explicit, mandatory step of building any capability, not a later phase. This should not recur.
 - **Financial Insights introduced the first non-month-scoped period in this domain** — `GET /insights/weekly` needed a real date-range concept (`ExpenseRepository.sumActiveAmountForDateRange`/`sumActiveAmountsByCategoriesForDateRange`) since every other period anywhere else in the codebase is `(month, year)`. "Week" is defined as the ISO week (Monday-Sunday) containing today, computed by `calculateIsoWeekRange()` in `domain/insights/insight.calculator.ts` — a deliberate, documented choice (not specified anywhere in the source-of-truth docs) since no other reasonable definition was already established. No budget/goal data is attached to the weekly view — those concepts are month-scoped by design, and inventing a week-scoped budget concept was explicitly out of scope.
 - **Financial Insights reuses `RecommendationService.generateForProjection()` unchanged** — no new `RecommendationType` was introduced for "spending trend" or "anomaly" alerts. `Capabilities-specification.md`'s "detect anomalies" responsibility is interpreted as surfaced through `spendingTrend.byCategory`'s per-category change amounts (a category spending far more than last period is visible there), not as a separate alert type — keeps the closed `RecommendationType` union from growing for a feature the actual `Service-contracts.md` "Financial Insights Contract" doesn't call for.
+- **`RecommendationService.generateForProjection()` now takes a required `PlanningPeriod` second parameter** (Phase 3.8) — needed so spending-pace evaluation can tell whether the period being viewed is the one genuinely in progress right now (extrapolation is meaningless for a past or future period). Both existing call sites (`FinancialPlanningCapability`, `FinancialInsightsCapability`) already had `period` in hand from `ProjectionService.project()`'s return value, so this was a signature change, not new plumbing. `generateForSimulation()` was deliberately left unchanged — simulations are hypothetical and not period-scoped the same way.
+- **`onDelete: SetNull` on `CategoryCorrection.fromCategoryId`/`toCategoryId`** (Phase 3.8) — deliberately mirrors the existing `Expense.recurringExpenseId` precedent (a Phase 3.4 decision) rather than extending `CategoryService.delete()`'s `CATEGORY_IN_USE` check to cover corrections too. Deleting a category must never be blocked by old correction rows; a correction record survives (with one side nulled out) as a historical fact even after its category is gone. `PrismaCategoryCorrectionRepository.countByMerchantAndCategory()` filters out rows whose `toCategoryId` has been nulled — nothing left to suggest.
 - **`backend/tsconfig.json` now sets `"types": ["node", "jest"]`** — found and fixed in Phase 3.2 (pre-existing since the frontend's Karma/Jasmine devDependencies were added around Phase 2.0/2.1, undetected until now because no phase between 2.0 and 3.1 touched or ran the backend test suite). Without this, TypeScript's automatic `@types/*` inclusion pulled in the npm workspace's root-hoisted `@types/jasmine` alongside `@types/jest`, and — non-deterministically, worse with a cold ts-jest cache — Jest-only matchers (`.rejects`, `.toMatchObject`, `.toHaveLength`, `.objectContaining`, `it.each`) failed to resolve on a large, seemingly arbitrary subset of spec files. Confirmed unrelated to any Category code (it reproduced on files with zero Category involvement, e.g. `logging.interceptor.spec.ts`). The one-line fix restricts global ambient type inclusion to exactly the two packages the backend actually uses.
 
 ---
@@ -187,7 +247,7 @@ In rough priority order, none started:
 4. ~~Recurring Expenses~~ — done, Phase 3.4 (`Product-roadmap.md` Phase 2).
 5. ~~AI capability whitelist expansion~~ — done, Phase 3.5.
 6. ~~Financial Insights~~ (Capability 5 / "Financial Reports" in `Product-roadmap.md`'s Phase 2) — done, Phase 3.6.
-7. ~~Better Categorization~~ (Option A — merchant-history suggestion, no new domain entity) — done, Phase 3.7. This closes out every `Product-roadmap.md` Phase 2 feature except the two deliberately deferred below.
-8. **Automatic Notifications** and **Improved Conversations** — next, and the last two Phase 2 features. Both need an architecture decision before any spec: Notifications needs a scheduler + delivery channel (infrastructure this project has avoided so far); Improved Conversations needs a decision on whether to reverse the deliberate "no persisted history" choice, or find a middle ground.
+7. ~~Better Categorization~~ (Option A — merchant-history suggestion, no new domain entity) — done, Phase 3.7.
+8. ~~Automatic Notifications~~ (Spending Pace recommendation — extends the Recommendation Engine, no scheduler/delivery channel) and ~~Improved Conversations~~ (Category Corrections — persists the "Learning" policy's correction fact, not chat history) — done, Phase 3.8, closing issue #7's architecture decision and every `Product-roadmap.md` Phase 2 feature.
 9. **AI-conversation-specific observability** — capability/tool/business execution time, prompt version tracking, per `System-architecture.md`'s full Observability vision.
 10. **Real authentication** — only once there's an actual reason to move beyond the single-user model (per `Product-roadmap.md`'s "avoid building infrastructure before proving the need").

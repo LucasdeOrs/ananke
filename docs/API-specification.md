@@ -431,7 +431,7 @@ Response when history exists
 ```json
 {
   "success": true,
-  "data": { "merchant": "Uber", "categoryId": "uuid", "occurrences": 7, "totalMatches": 8 },
+  "data": { "merchant": "Uber", "categoryId": "uuid", "occurrences": 7, "totalMatches": 8, "source": "history" },
   "recommendations": [],
   "warnings": []
 }
@@ -451,8 +451,14 @@ Response when there's no history for this merchant yet (not an error)
 `occurrences` is how many times this exact category was used for this
 merchant; `totalMatches` is the total number of past expenses for this
 merchant across every category. This is a signal for classification, not a
-rule — it's the only input to Better Categorization approved for this
-phase (Option A); no merchant→category mapping is persisted anywhere.
+rule — it's the only input to Better Categorization approved for Phase 3.7
+(Option A); no merchant→category mapping is persisted anywhere.
+
+`source` (Phase 3.8) is `"correction"` when the user has ever explicitly
+recategorized an expense for this merchant (`PUT /expenses/:id` with a
+different `categoryId`) — that always wins outright over conflicting
+expense-history majority — or `"history"` when it's a plain majority-vote
+suggestion with no correction on record.
 
 ---
 

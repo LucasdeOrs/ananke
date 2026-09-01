@@ -1,4 +1,6 @@
 import { Category } from '../../domain/category/category.entity';
+import { CategoryCorrection } from '../../domain/category/category-correction.entity';
+import { CategoryCorrectionRepository } from '../../domain/category/category-correction.repository';
 import { CategoryRepository } from '../../domain/category/category.repository';
 import { DomainException } from '../../domain/shared/domain-exception';
 import { Expense } from '../../domain/expense/expense.entity';
@@ -11,6 +13,7 @@ import {
 import { ExpenseService } from './expense.service';
 import { RecurringExpense } from '../../domain/recurring-expense/recurring-expense.entity';
 import { RecurringExpenseRepository } from '../../domain/recurring-expense/recurring-expense.repository';
+import { CategoryCorrectionService } from './category-correction.service';
 import { RecurringExpenseMaterializationService } from './recurring-expense-materialization.service';
 
 class InMemoryExpenseRepository implements ExpenseRepository {
@@ -132,6 +135,25 @@ class InMemoryExpenseRepository implements ExpenseRepository {
   }
 }
 
+class InMemoryCategoryCorrectionRepository implements CategoryCorrectionRepository {
+  readonly items: CategoryCorrection[] = [];
+
+  async create(correction: CategoryCorrection): Promise<CategoryCorrection> {
+    this.items.push(correction);
+    return correction;
+  }
+
+  async countByMerchantAndCategory(userId: string, merchant: string | null): Promise<Record<string, number>> {
+    const counts: Record<string, number> = {};
+    for (const c of this.items) {
+      if (c.userId === userId && (c.merchant ?? '') === (merchant ?? '') && c.toCategoryId) {
+        counts[c.toCategoryId] = (counts[c.toCategoryId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+}
+
 class StubRecurringExpenseRepository implements RecurringExpenseRepository {
   async findById(): Promise<RecurringExpense | null> {
     return null;
@@ -189,15 +211,19 @@ class InMemoryCategoryRepository implements CategoryRepository {
 
 const USER_ID = 'user-1';
 const CATEGORY_ID = 'category-1';
+const SECOND_CATEGORY_ID = 'category-2';
 
 function buildService() {
   const expenseRepository = new InMemoryExpenseRepository();
   const categoryRepository = new InMemoryCategoryRepository([
     fakeCategory(CATEGORY_ID, USER_ID, 'Transportation'),
+    fakeCategory(SECOND_CATEGORY_ID, USER_ID, 'Food'),
   ]);
   const materialization = new RecurringExpenseMaterializationService(new StubRecurringExpenseRepository(), expenseRepository);
-  const service = new ExpenseService(expenseRepository, categoryRepository, materialization);
-  return { service, expenseRepository, categoryRepository };
+  const categoryCorrectionRepository = new InMemoryCategoryCorrectionRepository();
+  const categoryCorrections = new CategoryCorrectionService(categoryCorrectionRepository);
+  const service = new ExpenseService(expenseRepository, categoryRepository, materialization, categoryCorrections);
+  return { service, expenseRepository, categoryRepository, categoryCorrectionRepository };
 }
 
 describe('ExpenseService', () => {
@@ -293,5 +319,69 @@ describe('ExpenseService', () => {
         occurredAt: '2026-08-01T12:00:00Z',
       }),
     ).rejects.toBeInstanceOf(DomainException);
+  });
+
+  describe('category corrections', () => {
+    it('records a correction when categoryId actually changes on update', async () => {
+      const { service, categoryCorrectionRepository } = buildService();
+      const expense = await service.register(USER_ID, {
+        description: 'Uber ride',
+        amount: 3200,
+        categoryId: CATEGORY_ID,
+        merchant: 'Uber',
+        occurredAt: '2026-08-01T12:00:00Z',
+      });
+
+      await service.update(USER_ID, expense.id, { categoryId: SECOND_CATEGORY_ID });
+
+      expect(categoryCorrectionRepository.items).toHaveLength(1);
+      expect(categoryCorrectionRepository.items[0]).toMatchObject({
+        userId: USER_ID,
+        merchant: 'Uber',
+        fromCategoryId: CATEGORY_ID,
+        toCategoryId: SECOND_CATEGORY_ID,
+      });
+    });
+
+    it('does not record a correction when categoryId is omitted from the patch', async () => {
+      const { service, categoryCorrectionRepository } = buildService();
+      const expense = await service.register(USER_ID, {
+        description: 'Uber ride',
+        amount: 3200,
+        categoryId: CATEGORY_ID,
+        occurredAt: '2026-08-01T12:00:00Z',
+      });
+
+      await service.update(USER_ID, expense.id, { amount: 4500 });
+
+      expect(categoryCorrectionRepository.items).toHaveLength(0);
+    });
+
+    it('does not record a correction when the patch sets categoryId to its current value', async () => {
+      const { service, categoryCorrectionRepository } = buildService();
+      const expense = await service.register(USER_ID, {
+        description: 'Uber ride',
+        amount: 3200,
+        categoryId: CATEGORY_ID,
+        occurredAt: '2026-08-01T12:00:00Z',
+      });
+
+      await service.update(USER_ID, expense.id, { categoryId: CATEGORY_ID });
+
+      expect(categoryCorrectionRepository.items).toHaveLength(0);
+    });
+
+    it('never records a correction on register()', async () => {
+      const { service, categoryCorrectionRepository } = buildService();
+
+      await service.register(USER_ID, {
+        description: 'Uber ride',
+        amount: 3200,
+        categoryId: CATEGORY_ID,
+        occurredAt: '2026-08-01T12:00:00Z',
+      });
+
+      expect(categoryCorrectionRepository.items).toHaveLength(0);
+    });
   });
 });
